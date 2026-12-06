@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+app/build/
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.DS_Store
+captures/
+
+# Signing keys — never commit
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# Outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Kotlin build cache
+.kotlin/

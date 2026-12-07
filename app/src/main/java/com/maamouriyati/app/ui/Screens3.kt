@@ -1,5 +1,6 @@
 package com.maamouriyati.app.ui
 
+import com.maamouriyati.app.data.I18n
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
@@ -114,46 +115,46 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
     }
 
     Screen(
-        title = if (savedId > 0) "خطوة" else "خطوة جديدة",
+        title = if (savedId > 0) I18n.t("خطوة") else I18n.t("خطوة جديدة"),
         onBack = { vm.back() },
         actions = {
             if (savedId > 0) {
                 IconButton(onClick = { repo.copyStep(savedId); vm.bump(); vm.back() }) {
-                    Icon(Icons.Default.Add, contentDescription = "نسخ")
+                    Icon(Icons.Default.Add, contentDescription = I18n.t("نسخ"))
                 }
                 IconButton(onClick = {
                     Reminders.cancel(ctx, ReminderLogic.KIND_STEP, savedId)
                     repo.deleteStep(savedId); vm.bump(); vm.back()
-                }) { Icon(Icons.Default.Delete, contentDescription = "حذف") }
+                }) { Icon(Icons.Default.Delete, contentDescription = I18n.t("حذف")) }
             }
         }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
             if (task != null) {
-                Text("المهمة: ${task.title}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(I18n.t("المهمة: ${task.title}"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
             }
-            TField("عنوان الخطوة *", title, { title = it; err = false }, supporting = if (err) "عنوان الخطوة مطلوب" else null)
+            TField(I18n.t("عنوان الخطوة *"), title, { title = it; err = false }, supporting = if (err) I18n.t("عنوان الخطوة مطلوب") else null)
             Spacer(Modifier.height(8.dp))
-            TField("وصف تفصيلي", description, { description = it }, singleLine = false, minLines = 2)
+            TField(I18n.t("وصف تفصيلي"), description, { description = it }, singleLine = false, minLines = 2)
             Spacer(Modifier.height(8.dp))
-            DateField("تاريخ التنفيذ", date, { date = it })
+            DateField(I18n.t("تاريخ التنفيذ"), date, { date = it })
             Spacer(Modifier.height(8.dp))
-            TimeField("وقت التنفيذ", time, { time = it })
+            TimeField(I18n.t("وقت التنفيذ"), time, { time = it })
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = remind, onCheckedChange = { remind = it })
                 Spacer(Modifier.width(8.dp))
-                Text("منبه على الموعد", fontSize = 13.sp)
+                Text(I18n.t("منبه على الموعد"), fontSize = 13.sp)
             }
             if (remind) {
                 Spacer(Modifier.height(4.dp))
                 ReminderPermissionNote(ctx)
             }
             Spacer(Modifier.height(8.dp))
-            TField("عنوان المكان", place, { place = it })
+            TField(I18n.t("عنوان المكان"), place, { place = it })
             Spacer(Modifier.height(8.dp))
-            TField("رابط خرائط جوجل", maps, { maps = it })
+            TField(I18n.t("رابط خرائط جوجل"), maps, { maps = it })
             Spacer(Modifier.height(4.dp))
             OutlinedButton(
                 onClick = {
@@ -161,12 +162,12 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
                     if (q.isNotBlank()) Links.openMap(ctx, q, maps)
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("افتح المكان على الخريطة") }
+            ) { Text(I18n.t("افتح المكان على الخريطة")) }
             Spacer(Modifier.height(8.dp))
-            TField("اسم الموظف المختص", empName, { empName = it })
+            TField(I18n.t("اسم الموظف المختص"), empName, { empName = it })
             Spacer(Modifier.height(8.dp))
             TField(
-                "رقم تليفون الموظف", empPhone, { empPhone = it },
+                I18n.t("رقم تليفون الموظف"), empPhone, { empPhone = it },
                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone,
                 trailing = {
                     ContactPickerButton { n, p ->
@@ -176,35 +177,35 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
                 }
             )
             if (empPhone.isNotBlank()) {
-                LinkRow("اتصال بالموظف", empPhone, null, "اتصال بالموظف المختص") { Links.openPhone(ctx, empPhone) }
+                LinkRow(I18n.t("اتصال بالموظف"), empPhone, null, I18n.t("اتصال بالموظف المختص")) { Links.openPhone(ctx, empPhone) }
             }
             Spacer(Modifier.height(8.dp))
-            TField("المستندات المطلوبة", requiredDocs, { requiredDocs = it }, singleLine = false, minLines = 2)
+            TField(I18n.t("المستندات المطلوبة"), requiredDocs, { requiredDocs = it }, singleLine = false, minLines = 2)
             Spacer(Modifier.height(8.dp))
-            TField("المستندات اللي اتقدمت", submittedDocs, { submittedDocs = it }, singleLine = false, minLines = 2)
+            TField(I18n.t("المستندات اللي اتقدمت"), submittedDocs, { submittedDocs = it }, singleLine = false, minLines = 2)
             Spacer(Modifier.height(8.dp))
-            TField("ملاحظات", notes, { notes = it }, singleLine = false, minLines = 2)
+            TField(I18n.t("ملاحظات"), notes, { notes = it }, singleLine = false, minLines = 2)
             Spacer(Modifier.height(12.dp))
             Button(onClick = { persist() }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (savedId > 0) "حفظ الخطوة" else "إضافة الخطوة")
+                Text(if (savedId > 0) I18n.t("حفظ الخطوة") else I18n.t("إضافة الخطوة"))
             }
 
             if (savedId > 0 && current != null) {
                 Spacer(Modifier.height(12.dp))
-                SectionCard("حالة الخطوة: ${current.status}") {
+                SectionCard(I18n.t("حالة الخطوة: ${current.status}")) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Button(onClick = { repo.setStepStatus(savedId, STEP_DONE); Reminders.cancel(ctx, ReminderLogic.KIND_STEP, savedId); repo.setRemindAt(savedId, 0); vm.bump() }) { Text("تم التنفيذ") }
-                        OutlinedButton(onClick = { showSkip = true }) { Text("تخطي") }
-                        OutlinedButton(onClick = { repo.setStepStatus(savedId, STEP_PENDING); vm.bump() }) { Text("إرجاع لمتبقية") }
+                        Button(onClick = { repo.setStepStatus(savedId, STEP_DONE); Reminders.cancel(ctx, ReminderLogic.KIND_STEP, savedId); repo.setRemindAt(savedId, 0); vm.bump() }) { Text(I18n.t("تم التنفيذ")) }
+                        OutlinedButton(onClick = { showSkip = true }) { Text(I18n.t("تخطي")) }
+                        OutlinedButton(onClick = { repo.setStepStatus(savedId, STEP_PENDING); vm.bump() }) { Text(I18n.t("إرجاع لمتبقية")) }
                     }
                     if (current.skipReason.isNotBlank()) {
                         Spacer(Modifier.height(6.dp))
-                        Text("سبب التخطي: ${current.skipReason}", fontSize = 12.sp)
+                        Text(I18n.t("سبب التخطي: ${current.skipReason}"), fontSize = 12.sp)
                     }
                 }
 
                 Spacer(Modifier.height(10.dp))
-                SectionCard("الإجراءات المنفذة (${doneActions.size})") {
+                SectionCard(I18n.t("الإجراءات المنفذة (${doneActions.size})")) {
                     doneActions.forEach { a ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -214,15 +215,15 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
                                 if (a.date.isNotBlank()) Text(Today.pretty(a.date), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             IconButton(onClick = { repo.deleteAction(a.id); vm.bump() }, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Default.Delete, contentDescription = "حذف", modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Delete, contentDescription = I18n.t("حذف"), modifier = Modifier.size(16.dp))
                             }
                         }
                     }
-                    TextButton(onClick = { showDone = true }) { Text("+ إجراء منفذ") }
+                    TextButton(onClick = { showDone = true }) { Text(I18n.t("+ إجراء منفذ")) }
                 }
 
                 Spacer(Modifier.height(10.dp))
-                SectionCard("الإجراءات المتبقية (${pendingActions.size})") {
+                SectionCard(I18n.t("الإجراءات المتبقية (${pendingActions.size})")) {
                     pendingActions.forEach { a ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = a.done, onCheckedChange = { repo.toggleAction(a.id, it); vm.bump() })
@@ -231,43 +232,43 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
                                 if (a.date.isNotBlank()) Text(Today.pretty(a.date), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             IconButton(onClick = { repo.deleteAction(a.id); vm.bump() }, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Default.Delete, contentDescription = "حذف", modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Delete, contentDescription = I18n.t("حذف"), modifier = Modifier.size(16.dp))
                             }
                         }
                     }
-                    TextButton(onClick = { showPending = true }) { Text("+ إجراء متبقي") }
+                    TextButton(onClick = { showPending = true }) { Text(I18n.t("+ إجراء متبقي")) }
                 }
 
                 Spacer(Modifier.height(10.dp))
-                SectionCard("مصروفات الخطوة: ${money(repo.stepTotal(savedId))}") {
+                SectionCard(I18n.t("مصروفات الخطوة: ${money(repo.stepTotal(savedId))}")) {
                     stepExpenses.forEach { e ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(e.name, fontSize = 13.sp)
-                                Text(listOf(e.category, if (e.paid) "مدفوع" else "مستحق").joinToString(" • "), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(listOf(I18n.td(e.category), if (e.paid) I18n.t("مدفوع") else I18n.t("مستحق")).joinToString(" • "), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(money(e.amountPiastres), fontSize = 13.sp)
                             IconButton(onClick = { repo.deleteExpense(e.id); vm.bump() }, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Default.Delete, contentDescription = "حذف", modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Delete, contentDescription = I18n.t("حذف"), modifier = Modifier.size(16.dp))
                             }
                         }
                     }
-                    TextButton(onClick = { showExpense = true }) { Text("+ إضافة تكلفة") }
+                    TextButton(onClick = { showExpense = true }) { Text(I18n.t("+ إضافة تكلفة")) }
                 }
 
                 Spacer(Modifier.height(10.dp))
-                SectionCard("المرفقات (${attachments.size})") {
+                SectionCard(I18n.t("المرفقات (${attachments.size})")) {
                     attachments.forEach { a ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(a.name, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { Links.openAttachment(ctx, a.path, a.mime) }) { Text("فتح") }
+                            TextButton(onClick = { Links.openAttachment(ctx, a.path, a.mime) }) { Text(I18n.t("فتح")) }
                             IconButton(onClick = { repo.deleteAttachment(a.id); vm.bump() }, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Default.Delete, contentDescription = "حذف", modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Delete, contentDescription = I18n.t("حذف"), modifier = Modifier.size(16.dp))
                             }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { pickImage.launch("image/*") }, modifier = Modifier.weight(1f)) { Text("من المعرض") }
+                        OutlinedButton(onClick = { pickImage.launch("image/*") }, modifier = Modifier.weight(1f)) { Text(I18n.t("من المعرض")) }
                         OutlinedButton(
                             onClick = {
                                 val f = Files.newImageFile(ctx)
@@ -285,7 +286,7 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
                                 }
                             },
                             modifier = Modifier.weight(1f)
-                        ) { Text("من الكاميرا") }
+                        ) { Text(I18n.t("من الكاميرا")) }
                     }
                 }
             }
@@ -294,12 +295,12 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
     }
 
     if (showDone) {
-        ActionDialog("إضافة إجراء منفذ", { showDone = false }) { t, d, n ->
+        ActionDialog(I18n.t("إضافة إجراء منفذ"), { showDone = false }) { t, d, n ->
             repo.addAction(savedId, ACTION_DONE, t, d, n); vm.bump()
         }
     }
     if (showPending) {
-        ActionDialog("إضافة إجراء متبقي", { showPending = false }) { t, d, n ->
+        ActionDialog(I18n.t("إضافة إجراء متبقي"), { showPending = false }) { t, d, n ->
             repo.addAction(savedId, ACTION_PENDING, t, d, n); vm.bump()
         }
     }
@@ -309,7 +310,7 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
         }
     }
     if (showSkip) {
-        TextInputDialog("سبب التخطي", "السبب", { showSkip = false }) { reason ->
+        TextInputDialog(I18n.t("سبب التخطي"), I18n.t("السبب"), { showSkip = false }) { reason ->
             repo.setStepStatus(savedId, STEP_SKIPPED, reason); vm.bump()
         }
     }
@@ -321,10 +322,10 @@ fun TemplatesScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     val templates = remember(vm.tick) { repo.templates() }
     val grouped = remember(vm.tick) { repo.templatesByDepartment() }
     Screen(
-        title = "مكتبة القوالب (${templates.size})",
+        title = I18n.t("مكتبة القوالب (${templates.size})"),
         actions = {
             IconButton(onClick = { vm.go(Scr.TemplateForm(0)) }) {
-                Icon(Icons.Default.Add, contentDescription = "قالب جديد")
+                Icon(Icons.Default.Add, contentDescription = I18n.t("قالب جديد"))
             }
         },
         bottomBar = bottomBar
@@ -337,7 +338,7 @@ fun TemplatesScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
             grouped.forEach { (dept, list) ->
                 item {
                     Text(dept.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
-                    Text("${list.size} مأمورية", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(I18n.t("${list.size} مأمورية"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 items(list) { t ->
                     Card(
@@ -346,7 +347,7 @@ fun TemplatesScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                     ) {
                         Column(Modifier.padding(12.dp)) {
                             Text(t.name, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                            val sub = listOf(modeLabel(t.mode), t.entity).filter { it.isNotBlank() }.joinToString(" • ")
+                            val sub = listOf(I18n.td(modeLabel(t.mode)), t.entity).filter { it.isNotBlank() }.joinToString(" • ")
                             if (sub.isNotBlank()) Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -368,7 +369,7 @@ fun TemplateDetailScreen(vm: AppViewModel, id: Long) {
     val clients = remember(vm.tick) { repo.clients() }
     var showUse by remember { mutableStateOf(false) }
     if (tpl == null) {
-        Screen(title = "قالب", onBack = { vm.back() }) { pad -> EmptyState("القالب مش موجود", Modifier.padding(pad)) }
+        Screen(title = I18n.t("قالب"), onBack = { vm.back() }) { pad -> EmptyState(I18n.t("القالب مش موجود"), Modifier.padding(pad)) }
         return
     }
     var showDelete by remember { mutableStateOf(false) }
@@ -380,78 +381,78 @@ fun TemplateDetailScreen(vm: AppViewModel, id: Long) {
         onBack = { vm.back() },
         actions = {
             IconButton(onClick = { vm.go(Scr.TemplateForm(tpl.id)) }) {
-                Icon(Icons.Default.Edit, contentDescription = "تعديل القالب")
+                Icon(Icons.Default.Edit, contentDescription = I18n.t("تعديل القالب"))
             }
             IconButton(onClick = { showDelete = true }) {
-                Icon(Icons.Default.Delete, contentDescription = "حذف القالب")
+                Icon(Icons.Default.Delete, contentDescription = I18n.t("حذف القالب"))
             }
         }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
-            SectionCard("القالب") {
-                InfoRow("الشعبة/الإدارة", deptName)
-                InfoRow("نوع التنفيذ", modeLabel(tpl.mode))
-                InfoRow("التصنيف", tpl.category)
-                InfoRow("الجهة", tpl.entity)
-                InfoRow("ملاحظات", tpl.notes)
+            SectionCard(I18n.t("القالب")) {
+                InfoRow(I18n.t("الشعبة/الإدارة"), deptName)
+                InfoRow(I18n.t("نوع التنفيذ"), I18n.td(modeLabel(tpl.mode)))
+                InfoRow(I18n.t("التصنيف"), tpl.category)
+                InfoRow(I18n.t("الجهة"), tpl.entity)
+                InfoRow(I18n.t("ملاحظات"), tpl.notes)
             }
             Spacer(Modifier.height(10.dp))
-            SectionCard("الخطوات (${steps.size})") {
+            SectionCard(I18n.t("الخطوات (${steps.size})")) {
                 steps.forEachIndexed { i, s ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${i + 1}. ${s.title}", fontSize = 14.sp)
-                            if (s.docs.isNotBlank()) Text("المستندات: ${s.docs}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (s.docs.isNotBlank()) Text(I18n.t("المستندات: ${s.docs}"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(
                             onClick = { repo.moveTemplateStep(s.id, true); vm.bump() },
                             enabled = i > 0,
                             modifier = Modifier.size(32.dp)
-                        ) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "تحريك الخطوة لفوق", modifier = Modifier.size(18.dp)) }
+                        ) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = I18n.t("تحريك الخطوة لفوق"), modifier = Modifier.size(18.dp)) }
                         IconButton(
                             onClick = { repo.moveTemplateStep(s.id, false); vm.bump() },
                             enabled = i < steps.size - 1,
                             modifier = Modifier.size(32.dp)
-                        ) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "تحريك الخطوة لتحت", modifier = Modifier.size(18.dp)) }
+                        ) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = I18n.t("تحريك الخطوة لتحت"), modifier = Modifier.size(18.dp)) }
                         IconButton(onClick = { editStep = s }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Edit, contentDescription = "تعديل الخطوة", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Edit, contentDescription = I18n.t("تعديل الخطوة"), modifier = Modifier.size(18.dp))
                         }
                         IconButton(onClick = { repo.deleteTemplateStep(s.id); vm.bump() }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Delete, contentDescription = "حذف الخطوة", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Delete, contentDescription = I18n.t("حذف الخطوة"), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                OutlinedButton(onClick = { showAddStep = true }, modifier = Modifier.fillMaxWidth()) { Text("+ إضافة خطوة") }
+                OutlinedButton(onClick = { showAddStep = true }, modifier = Modifier.fillMaxWidth()) { Text(I18n.t("+ إضافة خطوة")) }
             }
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { showUse = true }, modifier = Modifier.fillMaxWidth()) { Text("استخدم القالب في مهمة جديد") }
+            Button(onClick = { showUse = true }, modifier = Modifier.fillMaxWidth()) { Text(I18n.t("استخدم القالب في مهمة جديد")) }
             Spacer(Modifier.height(24.dp))
         }
     }
     if (showDelete) {
         ConfirmDialog(
-            "حذف القالب",
-            "هيتشال من المكتبة ومش هيظهر تاني. المهام اللي اتعملت منه قبل كده مش بتتأثر.",
-            "احذف القالب",
+            I18n.t("حذف القالب"),
+            I18n.t("هيتشال من المكتبة ومش هيظهر تاني. المهام اللي اتعملت منه قبل كده مش بتتأثر."),
+            I18n.t("احذف القالب"),
             { repo.deleteTemplate(tpl.id); vm.bump(); vm.back() }
         ) { showDelete = false }
     }
     if (showAddStep) {
-        TemplateStepDialog("إضافة خطوة", "", "", { showAddStep = false }) { title, docs ->
+        TemplateStepDialog(I18n.t("إضافة خطوة"), "", "", { showAddStep = false }) { title, docs ->
             repo.addTemplateStep(tpl.id, title, docs); vm.bump()
         }
     }
     editStep?.let { step ->
-        TemplateStepDialog("تعديل الخطوة", step.title, step.docs, { editStep = null }) { title, docs ->
+        TemplateStepDialog(I18n.t("تعديل الخطوة"), step.title, step.docs, { editStep = null }) { title, docs ->
             repo.updateTemplateStep(step.id, title, docs); vm.bump()
         }
     }
     if (showUse) {
         if (clients.isEmpty()) {
-            ConfirmDialog("مفيش عملاء", "لازم تضيف عميل الأول.", "تمام", { vm.go(Scr.ClientForm(0)) }) { showUse = false }
+            ConfirmDialog(I18n.t("مفيش عملاء"), I18n.t("لازم تضيف عميل الأول."), I18n.t("تمام"), { vm.go(Scr.ClientForm(0)) }) { showUse = false }
         } else {
-            PickDialog("اختر العميل", clients.map { it.name }, { showUse = false }) { name ->
+            PickDialog(I18n.t("اختر العميل"), clients.map { it.name }, { showUse = false }) { name ->
                 clients.firstOrNull { it.name == name }?.let { c ->
                     vm.go(Scr.TaskForm(0, c.id, tpl.id))
                 }
@@ -467,12 +468,12 @@ fun ExpensesScreen(vm: AppViewModel) {
     val tasksMap = remember(vm.tick) { repo.tasks(null).associate { it.task.id to it.task.title } }
     val total = expenses.sumOf { it.amountPiastres }
     val unpaid = expenses.filter { !it.paid }.sumOf { it.amountPiastres }
-    Screen(title = "المصروفات", onBack = { vm.back() }) { pad ->
+    Screen(title = I18n.t("المصروفات"), onBack = { vm.back() }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             Card(Modifier.fillMaxWidth().padding(12.dp), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("الإجمالي: ${money(total)}", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
-                    Text("غير مدفوع: ${money(unpaid)}", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                    Text(I18n.t("الإجمالي: ${money(total)}"), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
+                    Text(I18n.t("غير مدفوع: ${money(unpaid)}"), fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
                 }
             }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -482,14 +483,14 @@ fun ExpensesScreen(vm: AppViewModel) {
                             Column(Modifier.weight(1f)) {
                                 Text(e.name, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                 Text(
-                                    listOf(tasksMap[e.taskId] ?: "", e.category, if (e.paid) "مدفوع" else "مستحق")
+                                    listOf(tasksMap[e.taskId] ?: "", I18n.td(e.category), if (e.paid) I18n.t("مدفوع") else I18n.t("مستحق"))
                                         .filter { it.isNotBlank() }.joinToString(" • "),
                                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Text(money(e.amountPiastres), fontSize = 13.sp)
                             IconButton(onClick = { repo.deleteExpense(e.id); vm.bump() }, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Default.Delete, contentDescription = "حذف", modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Delete, contentDescription = I18n.t("حذف"), modifier = Modifier.size(16.dp))
                             }
                         }
                     }
@@ -504,14 +505,14 @@ fun SearchScreen(vm: AppViewModel) {
     val repo = vm.repo
     var q by remember { mutableStateOf("") }
     val hits = remember(q, vm.tick) { if (q.length < 2) emptyList() else repo.search(q) }
-    Screen(title = "بحث", onBack = { vm.back() }) { pad ->
+    Screen(title = I18n.t("بحث"), onBack = { vm.back() }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).padding(12.dp)) {
-            TField("اكتب اسم عميل أو شركة أو مهمة", q, { q = it })
+            TField(I18n.t("اكتب اسم عميل أو شركة أو مهمة"), q, { q = it })
             Spacer(Modifier.height(10.dp))
             if (q.length < 2) {
-                EmptyState("اكتب حرفين على الأقل")
+                EmptyState(I18n.t("اكتب حرفين على الأقل"))
             } else if (hits.isEmpty()) {
-                EmptyState("مفيش نتائج")
+                EmptyState(I18n.t("مفيش نتائج"))
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(hits) { h ->
@@ -555,9 +556,9 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
         if (uri != null && f != null) {
             try {
                 ctx.contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } }
-                message = "اتحفظ ملف Excel على الجهاز"
+                message = I18n.t("اتحفظ ملف Excel على الجهاز")
             } catch (e: Exception) {
-                message = "فشل حفظ ملف Excel"
+                message = I18n.t("فشل حفظ ملف Excel")
             }
         }
     }
@@ -567,9 +568,9 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
         if (uri != null && f != null) {
             try {
                 ctx.contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } }
-                message = "اتحفظت النسخة على الجهاز"
+                message = I18n.t("اتحفظت النسخة على الجهاز")
             } catch (e: Exception) {
-                message = "فشل حفظ النسخة"
+                message = I18n.t("فشل حفظ النسخة")
             }
         }
     }
@@ -584,20 +585,20 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     fun exportZip(): java.io.File? = try {
         val f = Backup.create(ctx, repo)
         lastExport = f
-        message = "النسخة جاهزة (" + (f.length() / 1024) + " كيلو)"
+        message = I18n.t("النسخة جاهزة (") + (f.length() / 1024) + I18n.t(" كيلو)")
         f
     } catch (e: Exception) {
-        message = "فشل تجهيز النسخة"
+        message = I18n.t("فشل تجهيز النسخة")
         null
     }
 
     fun exportXlsx(): java.io.File? = try {
         val f = Xlsx.exportReport(ctx, repo)
         xlsxFile = f
-        message = "ملف Excel جاهز (" + (f.length() / 1024) + " كيلو)"
+        message = I18n.t("ملف Excel جاهز (") + (f.length() / 1024) + I18n.t(" كيلو)")
         f
     } catch (e: Exception) {
-        message = "فشل تجهيز ملف Excel"
+        message = I18n.t("فشل تجهيز ملف Excel")
         null
     }
 
@@ -610,19 +611,34 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            ctx.startActivity(Intent.createChooser(i, "مشاركة النسخة الاحتياطية"))
+            ctx.startActivity(Intent.createChooser(i, I18n.t("مشاركة النسخة الاحتياطية")))
         } catch (e: Exception) {
-            message = "فشل المشاركة"
+            message = I18n.t("فشل المشاركة")
         }
     }
 
-    Screen(title = "الإعدادات", bottomBar = bottomBar) { pad ->
+    Screen(title = I18n.t("الإعدادات"), bottomBar = bottomBar) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
-            SectionCard("النسخ الاحتياطي") {
-                Text("النسخة ملف zip واحد فيه البيانات كلها + صور المرفقات، وبتترجع على أي تليفون.", fontSize = 12.sp)
+            SectionCard(I18n.t("لغة التطبيق")) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = !I18n.en,
+                        onClick = { I18n.setEnglish(ctx, false); Reminders.ensureChannel(ctx) },
+                        label = { Text(I18n.t("عربي"), fontSize = 12.sp) }
+                    )
+                    FilterChip(
+                        selected = I18n.en,
+                        onClick = { I18n.setEnglish(ctx, true); Reminders.ensureChannel(ctx) },
+                        label = { Text("English", fontSize = 12.sp) }
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            SectionCard(I18n.t("النسخ الاحتياطي")) {
+                Text(I18n.t("النسخة ملف zip واحد فيه البيانات كلها + صور المرفقات، وبتترجع على أي تليفون."), fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "جواها: العملاء، الشركات، المهام، الخطوات، الإجراءات المنفذة والمتبقية، المصروفات، المبالغ المحصلة، القوالب، والصور.",
+                    I18n.t("جواها: العملاء، الشركات، المهام، الخطوات، الإجراءات المنفذة والمتبقية، المصروفات، المبالغ المحصلة، القوالب، والصور."),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -633,28 +649,28 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                             try {
                                 createDoc.launch("maamouriyati-backup-" + Today.value() + ".zip")
                             } catch (e: Exception) {
-                                message = "فشل فتح شاشة الحفظ"
+                                message = I18n.t("فشل فتح شاشة الحفظ")
                             }
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("حفظ النسخة على الجهاز") }
+                ) { Text(I18n.t("حفظ النسخة على الجهاز")) }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = { shareZip() }, modifier = Modifier.fillMaxWidth()) {
-                    Text("مشاركة النسخة (واتساب/درايف)")
+                    Text(I18n.t("مشاركة النسخة (واتساب/درايف)"))
                 }
                 Spacer(Modifier.height(12.dp))
                 Divider()
                 Spacer(Modifier.height(8.dp))
-                Text("استرجاع نسخة", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(I18n.t("استرجاع نسخة"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 Text(
-                    "الاسترجاع بيمسح كل البيانات الحالية ويستبدلها بمحتوى الملف.",
+                    I18n.t("الاسترجاع بيمسح كل البيانات الحالية ويستبدلها بمحتوى الملف."),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.error
                 )
                 Spacer(Modifier.height(6.dp))
                 OutlinedButton(onClick = { pickImport.launch("*/*") }, modifier = Modifier.fillMaxWidth()) {
-                    Text("استيراد نسخة احتياطية")
+                    Text(I18n.t("استيراد نسخة احتياطية"))
                 }
                 if (message.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
@@ -662,11 +678,11 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            SectionCard("تصدير Excel") {
-                Text("ملف Excel واحد (.xlsx) فيه شيت لكل جدول: العملاء، الشركات، المهام، الخطوات، إجراءات الخطوات، المصروفات، القوالب.", fontSize = 12.sp)
+            SectionCard(I18n.t("تصدير Excel")) {
+                Text(I18n.t("ملف Excel واحد (.xlsx) فيه شيت لكل جدول: العملاء، الشركات، المهام، الخطوات، إجراءات الخطوات، المصروفات، القوالب."), fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "المبالغ أرقام حقيقية بالجنيه، والتواريخ تواريخ حقيقية، والعناوين عربية من اليمين للشمال. التصدير للقراءة بس — مفيش استيراد من Excel.",
+                    I18n.t("المبالغ أرقام حقيقية بالجنيه، والتواريخ تواريخ حقيقية، والعناوين عربية من اليمين للشمال. التصدير للقراءة بس — مفيش استيراد من Excel."),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -677,12 +693,12 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                             try {
                                 createXlsx.launch("maamouriyati-" + Today.value() + ".xlsx")
                             } catch (e: Exception) {
-                                message = "فشل فتح شاشة الحفظ"
+                                message = I18n.t("فشل فتح شاشة الحفظ")
                             }
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("تصدير Excel وحفظه على الجهاز") }
+                ) { Text(I18n.t("تصدير Excel وحفظه على الجهاز")) }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = {
@@ -694,24 +710,24 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                                 putExtra(Intent.EXTRA_STREAM, uri)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
-                            ctx.startActivity(Intent.createChooser(i, "مشاركة ملف Excel"))
+                            ctx.startActivity(Intent.createChooser(i, I18n.t("مشاركة ملف Excel")))
                         } catch (e: Exception) {
-                            message = "فشل المشاركة"
+                            message = I18n.t("فشل المشاركة")
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("مشاركة ملف Excel (واتساب/درايف)") }
+                ) { Text(I18n.t("مشاركة ملف Excel (واتساب/درايف)")) }
             }
             Spacer(Modifier.height(10.dp))
-            SectionCard("إحصائيات") {
-                InfoRow("العملاء", stats.clients.toString())
-                InfoRow("الشركات", stats.companies.toString())
-                InfoRow("المهام", stats.totalTasks.toString())
-                InfoRow("خطوات متبقية", stats.pendingSteps.toString())
-                InfoRow("إجمالي المصروفات", money(stats.totalExpensesPiastres))
+            SectionCard(I18n.t("إحصائيات")) {
+                InfoRow(I18n.t("العملاء"), stats.clients.toString())
+                InfoRow(I18n.t("الشركات"), stats.companies.toString())
+                InfoRow(I18n.t("المهام"), stats.totalTasks.toString())
+                InfoRow(I18n.t("خطوات متبقية"), stats.pendingSteps.toString())
+                InfoRow(I18n.t("إجمالي المصروفات"), money(stats.totalExpensesPiastres))
             }
             Spacer(Modifier.height(10.dp))
-            SectionCard("عن التطبيق") {
+            SectionCard(I18n.t("عن التطبيق")) {
                 Text(
                     """تطبيق «مأمورياتي» هو أداة عمل عملية صُممت لمساعدة المحاسبين القانونيين والمحامين في مصر على تنظيم ومتابعة المأموريات والخدمات الحكومية وإدارتها بصورة واضحة ومنظمة، بدايةً من معرفة الإجراءات المطلوبة وحتى إتمام الخدمة.
 
@@ -732,17 +748,17 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                     fontSize = 13.sp
                 )
                 Spacer(Modifier.height(6.dp))
-                Text("الإصدار 1.0.0", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(I18n.t("الإصدار 1.0.0"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(10.dp))
-            SectionCard("صاحب التطبيق") {
-                Text("أحمد توفيق — محاسب قانوني", fontSize = 14.sp)
+            SectionCard(I18n.t("صاحب التطبيق")) {
+                Text(I18n.t("أحمد توفيق — محاسب قانوني"), fontSize = 14.sp)
                 Spacer(Modifier.height(6.dp))
-                LinkRow("الإيميل", "ebnalex@gmail.com", Links.mailUri("ebnalex@gmail.com"), "إرسال إيميل لأحمد") { Links.openMail(ctx, "ebnalex@gmail.com") }
-                LinkRow("التليفون", "+201270180195", Links.telUri("+201270180195"), "اتصال بأحمد") { Links.openPhone(ctx, "+201270180195") }
-                LinkRow("واتساب", "محادثة على واتساب", Links.webUri("https://wa.me/201270180195"), "فتح واتساب على رقم أحمد") { Links.open(ctx, Links.webUri("https://wa.me/201270180195")) }
-                LinkRow("فيسبوك", "صفحة صاحب التطبيق", Links.webUri("https://www.facebook.com/share/1EZaUS5iTV/"), "فتح صفحة فيسبوك") { Links.open(ctx, Links.webUri("https://www.facebook.com/share/1EZaUS5iTV/")) }
-                LinkRow("جيت هاب", "github.com/tefaalexandria", Links.webUri("https://github.com/tefaalexandria"), "فتح حساب جيت هاب") { Links.open(ctx, Links.webUri("https://github.com/tefaalexandria")) }
+                LinkRow(I18n.t("الإيميل"), "ebnalex@gmail.com", Links.mailUri("ebnalex@gmail.com"), I18n.t("إرسال إيميل لأحمد")) { Links.openMail(ctx, "ebnalex@gmail.com") }
+                LinkRow(I18n.t("التليفون"), "+201270180195", Links.telUri("+201270180195"), I18n.t("اتصال بأحمد")) { Links.openPhone(ctx, "+201270180195") }
+                LinkRow(I18n.t("واتساب"), I18n.t("محادثة على واتساب"), Links.webUri("https://wa.me/201270180195"), I18n.t("فتح واتساب على رقم أحمد")) { Links.open(ctx, Links.webUri("https://wa.me/201270180195")) }
+                LinkRow(I18n.t("فيسبوك"), I18n.t("صفحة صاحب التطبيق"), Links.webUri("https://www.facebook.com/share/1EZaUS5iTV/"), I18n.t("فتح صفحة فيسبوك")) { Links.open(ctx, Links.webUri("https://www.facebook.com/share/1EZaUS5iTV/")) }
+                LinkRow(I18n.t("جيت هاب"), "github.com/tefaalexandria", Links.webUri("https://github.com/tefaalexandria"), I18n.t("فتح حساب جيت هاب")) { Links.open(ctx, Links.webUri("https://github.com/tefaalexandria")) }
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -751,9 +767,9 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     if (confirmImport) {
         AlertDialog(
             onDismissRequest = { confirmImport = false; pendingUri = null },
-            title = { Text("استرجاع نسخة احتياطية") },
+            title = { Text(I18n.t("استرجاع نسخة احتياطية")) },
             text = {
-                Text("هيتم مسح كل البيانات الموجودة حالياً (العملاء والمهام والخطوات والمصروفات) واستبدالها بمحتوى الملف. الخطوة دي مش بترجع. متأكد؟")
+                Text(I18n.t("هيتم مسح كل البيانات الموجودة حالياً (العملاء والمهام والخطوات والمصروفات) واستبدالها بمحتوى الملف. الخطوة دي مش بترجع. متأكد؟"))
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -763,17 +779,17 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                     if (uri != null) {
                         try {
                             ctx.contentResolver.openInputStream(uri)?.use { ins ->
-                                message = if (Backup.restore(ctx, repo, ins)) "تم استرجاع النسخة" else "الملف مش نسخة صالحة"
+                                message = if (Backup.restore(ctx, repo, ins)) I18n.t("تم استرجاع النسخة") else I18n.t("الملف مش نسخة صالحة")
                             }
                         } catch (e: Exception) {
-                            message = "فشل الاسترجاع"
+                            message = I18n.t("فشل الاسترجاع")
                         }
                         vm.bump()
                     }
-                }) { Text("امسح واسترجع", color = MaterialTheme.colorScheme.error) }
+                }) { Text(I18n.t("امسح واسترجع"), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmImport = false; pendingUri = null }) { Text("إلغاء") }
+                TextButton(onClick = { confirmImport = false; pendingUri = null }) { Text(I18n.t("إلغاء")) }
             }
         )
     }
@@ -796,9 +812,9 @@ fun TemplateStepDialog(
         title = { Text(title) },
         text = {
             Column {
-                TField("عنوان الخطوة *", t, { t = it; err = false }, supporting = if (err) "العنوان مطلوب" else null)
+                TField(I18n.t("عنوان الخطوة *"), t, { t = it; err = false }, supporting = if (err) I18n.t("العنوان مطلوب") else null)
                 Spacer(Modifier.height(8.dp))
-                TField("المستندات المطلوبة", d, { d = it }, singleLine = false, minLines = 2)
+                TField(I18n.t("المستندات المطلوبة"), d, { d = it }, singleLine = false, minLines = 2)
             }
         },
         confirmButton = {
@@ -806,9 +822,9 @@ fun TemplateStepDialog(
                 if (t.isBlank()) { err = true; return@TextButton }
                 onSave(t.trim(), d.trim())
                 onDismiss()
-            }) { Text("حفظ") }
+            }) { Text(I18n.t("حفظ")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(I18n.t("إلغاء")) } }
     )
 }
 
@@ -832,25 +848,25 @@ fun TemplateFormScreen(vm: AppViewModel, id: Long) {
     val modeOptions = listOf(modeLabel(MODE_ONLINE), modeLabel(MODE_FIELD), modeLabel(MODE_MIXED))
 
     Screen(
-        title = if (id > 0L) "تعديل القالب" else "قالب جديد",
+        title = if (id > 0L) I18n.t("تعديل القالب") else I18n.t("قالب جديد"),
         onBack = { vm.back() }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
-            SectionCard("بيانات المأمورية") {
+            SectionCard(I18n.t("بيانات المأمورية")) {
                 TField(
-                    "اسم المأمورية *", name, { name = it; err = false },
-                    supporting = if (err) "الاسم مطلوب" else null
+                    I18n.t("اسم المأمورية *"), name, { name = it; err = false },
+                    supporting = if (err) I18n.t("الاسم مطلوب") else null
                 )
                 Spacer(Modifier.height(8.dp))
                 DropdownField(
-                    "الشعبة/الإدارة",
+                    I18n.t("الشعبة/الإدارة"),
                     deptOptions,
                     deptName.ifBlank { "من غير شعبة" },
                     { picked -> deptName = if (picked == "من غير شعبة") "" else picked }
                 )
-                TextButton(onClick = { showNewDept = true }) { Text("+ شعبة جديدة") }
+                TextButton(onClick = { showNewDept = true }) { Text(I18n.t("+ شعبة جديدة")) }
                 Spacer(Modifier.height(4.dp))
-                DropdownField("نوع التنفيذ", modeOptions, modeLabel(mode), { picked ->
+                DropdownField(I18n.t("نوع التنفيذ"), modeOptions, modeLabel(mode), { picked ->
                     mode = when (picked) {
                         modeLabel(MODE_ONLINE) -> MODE_ONLINE
                         modeLabel(MODE_FIELD) -> MODE_FIELD
@@ -858,9 +874,9 @@ fun TemplateFormScreen(vm: AppViewModel, id: Long) {
                     }
                 })
                 Spacer(Modifier.height(8.dp))
-                TField("الجهة", entity, { entity = it })
+                TField(I18n.t("الجهة"), entity, { entity = it })
                 Spacer(Modifier.height(8.dp))
-                TField("ملاحظات", notes, { notes = it }, singleLine = false, minLines = 3)
+                TField(I18n.t("ملاحظات"), notes, { notes = it }, singleLine = false, minLines = 3)
             }
             Spacer(Modifier.height(12.dp))
             Button(
@@ -882,11 +898,11 @@ fun TemplateFormScreen(vm: AppViewModel, id: Long) {
                     if (id > 0L) vm.back() else vm.go(Scr.TemplateDetail(newId))
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("حفظ") }
+            ) { Text(I18n.t("حفظ")) }
             if (id == 0L) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "بعد الحفظ هتقدر تضيف خطواته وترتبها من شاشة القالب.",
+                    I18n.t("بعد الحفظ هتقدر تضيف خطواته وترتبها من شاشة القالب."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -896,7 +912,7 @@ fun TemplateFormScreen(vm: AppViewModel, id: Long) {
     }
 
     if (showNewDept) {
-        TextInputDialog("شعبة جديدة", "اسم الشعبة", { showNewDept = false }) { v ->
+        TextInputDialog(I18n.t("شعبة جديدة"), I18n.t("اسم الشعبة"), { showNewDept = false }) { v ->
             deptName = v.trim()
         }
     }

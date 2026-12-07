@@ -1,5 +1,6 @@
 package com.maamouriyati.app.ui
 
+import com.maamouriyati.app.data.I18n
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,10 +30,10 @@ fun HomeScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     val upcoming = remember(vm.tick, today) { repo.upcomingSteps(today, 8) }
 
     Screen(
-        title = "مأمورياتي",
+        title = I18n.t("مأمورياتي"),
         bottomBar = bottomBar,
         actions = {
-            IconButton(onClick = { vm.go(Scr.Search) }) { Icon(Icons.Default.Search, contentDescription = "بحث") }
+            IconButton(onClick = { vm.go(Scr.Search) }) { Icon(Icons.Default.Search, contentDescription = I18n.t("بحث")) }
         }
     ) { pad ->
         LazyColumn(
@@ -42,34 +43,34 @@ fun HomeScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
         ) {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatTile("إجمالي المهام", stats.totalTasks.toString(), Modifier.weight(1f))
-                    StatTile("جارية", stats.activeTasks.toString(), Modifier.weight(1f))
-                    StatTile("مكتملة", stats.doneTasks.toString(), Modifier.weight(1f))
-                    StatTile("متأخرة", stats.overdueTasks.toString(), Modifier.weight(1f), MaterialTheme.colorScheme.error)
+                    StatTile(I18n.t("إجمالي المهام"), stats.totalTasks.toString(), Modifier.weight(1f))
+                    StatTile(I18n.t("جارية"), stats.activeTasks.toString(), Modifier.weight(1f))
+                    StatTile(I18n.t("مكتملة"), stats.doneTasks.toString(), Modifier.weight(1f))
+                    StatTile(I18n.t("متأخرة"), stats.overdueTasks.toString(), Modifier.weight(1f), MaterialTheme.colorScheme.error)
                 }
             }
             item {
-                SectionCard("المصروفات والأتعاب") {
-                    InfoRow("إجمالي المصروفات", money(stats.totalExpensesPiastres))
-                    InfoRow("غير مدفوع", money(stats.unpaidExpensesPiastres), MaterialTheme.colorScheme.error)
-                    InfoRow("المحصل من العملاء", money(stats.totalCollectedPiastres))
+                SectionCard(I18n.t("المصروفات والأتعاب")) {
+                    InfoRow(I18n.t("إجمالي المصروفات"), money(stats.totalExpensesPiastres))
+                    InfoRow(I18n.t("غير مدفوع"), money(stats.unpaidExpensesPiastres), MaterialTheme.colorScheme.error)
+                    InfoRow(I18n.t("المحصل من العملاء"), money(stats.totalCollectedPiastres))
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { vm.go(Scr.Expenses) }, modifier = Modifier.weight(1f)) { Text("كل المصروفات") }
-                        OutlinedButton(onClick = { vm.go(Scr.Clients) }, modifier = Modifier.weight(1f)) { Text("العملاء (${stats.clients})") }
+                        OutlinedButton(onClick = { vm.go(Scr.Expenses) }, modifier = Modifier.weight(1f)) { Text(I18n.t("كل المصروفات")) }
+                        OutlinedButton(onClick = { vm.go(Scr.Clients) }, modifier = Modifier.weight(1f)) { Text(I18n.t("العملاء (${stats.clients})")) }
                     }
                 }
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { vm.go(Scr.TaskForm(0, 0, 0)) }, modifier = Modifier.weight(1f)) { Text("مهمة جديد") }
-                    OutlinedButton(onClick = { vm.go(Scr.ClientForm(0)) }, modifier = Modifier.weight(1f)) { Text("عميل جديد") }
+                    Button(onClick = { vm.go(Scr.TaskForm(0, 0, 0)) }, modifier = Modifier.weight(1f)) { Text(I18n.t("مهمة جديد")) }
+                    OutlinedButton(onClick = { vm.go(Scr.ClientForm(0)) }, modifier = Modifier.weight(1f)) { Text(I18n.t("عميل جديد")) }
                 }
             }
             item {
-                SectionCard("مواعيد النهاردة (${todaySteps.size})") {
+                SectionCard(I18n.t("مواعيد النهاردة (${todaySteps.size})")) {
                     if (todaySteps.isEmpty()) {
-                        EmptyState("مفيش خطوات متسجلة النهاردة")
+                        EmptyState(I18n.t("مفيش خطوات متسجلة النهاردة"))
                     } else {
                         todaySteps.forEach { (step, taskTitle) ->
                             Row(
@@ -80,16 +81,16 @@ fun HomeScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                                     Text(step.title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                     Text("${step.time} • $taskTitle", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                AssistChip(onClick = { vm.go(Scr.StepDetail(step.id)) }, label = { Text(step.status, fontSize = 11.sp) })
+                                AssistChip(onClick = { vm.go(Scr.StepDetail(step.id)) }, label = { Text(I18n.td(step.status), fontSize = 11.sp) })
                             }
                         }
                     }
                 }
             }
             item {
-                SectionCard("الخطوات القادمة") {
+                SectionCard(I18n.t("الخطوات القادمة")) {
                     if (upcoming.isEmpty()) {
-                        EmptyState("مفيش مواعيد قادمة")
+                        EmptyState(I18n.t("مفيش مواعيد قادمة"))
                     } else {
                         upcoming.forEach { (step, taskTitle) ->
                             Row(
@@ -114,16 +115,16 @@ fun ClientsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     val repo = vm.repo
     val clients = remember(vm.tick) { repo.clients() }
     Screen(
-        title = "العملاء (${clients.size})",
+        title = I18n.t("العملاء (${clients.size})"),
         bottomBar = bottomBar,
         fab = {
             FloatingActionButton(onClick = { vm.go(Scr.ClientForm(0)) }) {
-                Icon(Icons.Default.Add, contentDescription = "عميل جديد")
+                Icon(Icons.Default.Add, contentDescription = I18n.t("عميل جديد"))
             }
         }
     ) { pad ->
         if (clients.isEmpty()) {
-            EmptyState("مفيش عملاء لسه. اضغط + لإضافة أول عميل", Modifier.padding(pad))
+            EmptyState(I18n.t("مفيش عملاء لسه. اضغط + لإضافة أول عميل"), Modifier.padding(pad))
         } else {
             LazyColumn(
                 Modifier.fillMaxSize().padding(pad),
@@ -139,7 +140,7 @@ fun ClientsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                             Text(c.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             val sub = listOf(c.phone, c.type).filter { it.isNotBlank() }.joinToString(" • ")
                             if (sub.isNotBlank()) Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("المصروفات: " + money(repo.clientTotal(c.id)), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                            Text(I18n.t("المصروفات: ") + money(repo.clientTotal(c.id)), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -157,58 +158,58 @@ fun ClientDetailScreen(vm: AppViewModel, id: Long) {
     val companies = remember(vm.tick, id) { repo.companies(id) }
     val tasks = remember(vm.tick, id) { repo.tasks(null, id) }
     if (client == null) {
-        Screen(title = "عميل", onBack = { vm.back() }) { pad -> EmptyState("العميل مش موجود", Modifier.padding(pad)) }
+        Screen(title = I18n.t("عميل"), onBack = { vm.back() }) { pad -> EmptyState(I18n.t("العميل مش موجود"), Modifier.padding(pad)) }
         return
     }
     Screen(
         title = client.name,
         onBack = { vm.back() },
         actions = {
-            IconButton(onClick = { vm.go(Scr.ClientForm(client.id)) }) { Icon(Icons.Default.Add, contentDescription = "تعديل") }
+            IconButton(onClick = { vm.go(Scr.ClientForm(client.id)) }) { Icon(Icons.Default.Add, contentDescription = I18n.t("تعديل")) }
             IconButton(onClick = { repo.softDeleteClient(client.id); vm.bump(); vm.back() }) {
-                Icon(Icons.Default.Delete, contentDescription = "حذف")
+                Icon(Icons.Default.Delete, contentDescription = I18n.t("حذف"))
             }
         }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
-            SectionCard("بيانات العميل") {
-                LinkRow("الهاتف", client.phone, null, "اتصال بالعميل") { Links.openPhone(ctx, client.phone) }
-                InfoRow("الرقم القومي", client.nationalId)
-                LinkRow("العنوان", client.address, Links.mapUri(client.address), "فتح عنوان العميل على الخريطة")
-                LinkRow("الإيميل", client.email, null, "إرسال إيميل للعميل") { Links.openMail(ctx, client.email) }
-                InfoRow("النوع", client.type)
-                InfoRow("ملاحظات", client.notes)
-                InfoRow("إجمالي المصروفات", money(repo.clientTotal(client.id)))
-                InfoRow("إجمالي المحصل", money(repo.clientCollected(client.id)))
+            SectionCard(I18n.t("بيانات العميل")) {
+                LinkRow(I18n.t("الهاتف"), client.phone, null, I18n.t("اتصال بالعميل")) { Links.openPhone(ctx, client.phone) }
+                InfoRow(I18n.t("الرقم القومي"), client.nationalId)
+                LinkRow(I18n.t("العنوان"), client.address, Links.mapUri(client.address), I18n.t("فتح عنوان العميل على الخريطة"))
+                LinkRow(I18n.t("الإيميل"), client.email, null, I18n.t("إرسال إيميل للعميل")) { Links.openMail(ctx, client.email) }
+                InfoRow(I18n.t("النوع"), I18n.td(client.type))
+                InfoRow(I18n.t("ملاحظات"), client.notes)
+                InfoRow(I18n.t("إجمالي المصروفات"), money(repo.clientTotal(client.id)))
+                InfoRow(I18n.t("إجمالي المحصل"), money(repo.clientCollected(client.id)))
             }
             Spacer(Modifier.height(10.dp))
-            SectionCard("الشركات (${companies.size})") {
+            SectionCard(I18n.t("الشركات (${companies.size})")) {
                 companies.forEach { co ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(co.name, fontSize = 14.sp)
-                            Text(listOf(co.legalForm, co.crn).filter { it.isNotBlank() }.joinToString(" • "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(listOf(I18n.td(co.legalForm), co.crn).filter { it.isNotBlank() }.joinToString(" • "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(money(repo.companyTotal(co.id)), fontSize = 12.sp)
                         IconButton(onClick = { repo.deleteCompany(co.id); vm.bump() }) {
-                            Icon(Icons.Default.Delete, contentDescription = "حذف", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Delete, contentDescription = I18n.t("حذف"), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
-                TextButton(onClick = { vm.go(Scr.CompanyForm(client.id, 0)) }) { Text("+ إضافة شركة") }
+                TextButton(onClick = { vm.go(Scr.CompanyForm(client.id, 0)) }) { Text(I18n.t("+ إضافة شركة")) }
             }
             Spacer(Modifier.height(10.dp))
-            SectionCard("مهام العميل (${tasks.size})") {
-                if (tasks.isEmpty()) EmptyState("مفيش مهام")
+            SectionCard(I18n.t("مهام العميل (${tasks.size})")) {
+                if (tasks.isEmpty()) EmptyState(I18n.t("مفيش مهام"))
                 tasks.forEach { item ->
                     Column(
                         Modifier.fillMaxWidth().clickable { vm.go(Scr.TaskDetail(item.task.id)) }.padding(vertical = 6.dp)
                     ) {
                         Text(item.task.title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        Text("${item.task.status} • ${money(item.totalPiastres)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${I18n.td(item.task.status)} • ${money(item.totalPiastres)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                TextButton(onClick = { vm.go(Scr.TaskForm(0, client.id, 0)) }) { Text("+ مهمة جديدة للعميل") }
+                TextButton(onClick = { vm.go(Scr.TaskForm(0, client.id, 0)) }) { Text(I18n.t("+ مهمة جديدة للعميل")) }
             }
             Spacer(Modifier.height(20.dp))
         }
@@ -228,12 +229,12 @@ fun ClientFormScreen(vm: AppViewModel, id: Long) {
     var notes by remember { mutableStateOf(existing?.notes ?: "") }
     var err by remember { mutableStateOf(false) }
 
-    Screen(title = if (id > 0) "تعديل عميل" else "عميل جديد", onBack = { vm.back() }) { pad ->
+    Screen(title = if (id > 0) I18n.t("تعديل عميل") else I18n.t("عميل جديد"), onBack = { vm.back() }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
-            TField("اسم العميل *", name, { name = it; err = false }, supporting = if (err) "اسم العميل مطلوب" else null)
+            TField(I18n.t("اسم العميل *"), name, { name = it; err = false }, supporting = if (err) I18n.t("اسم العميل مطلوب") else null)
             Spacer(Modifier.height(8.dp))
             TField(
-                "رقم الهاتف", phone, { phone = it },
+                I18n.t("رقم الهاتف"), phone, { phone = it },
                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone,
                 trailing = {
                     ContactPickerButton { n, p ->
@@ -243,15 +244,15 @@ fun ClientFormScreen(vm: AppViewModel, id: Long) {
                 }
             )
             Spacer(Modifier.height(8.dp))
-            TField("الرقم القومي", nid, { nid = it })
+            TField(I18n.t("الرقم القومي"), nid, { nid = it })
             Spacer(Modifier.height(8.dp))
-            TField("العنوان", address, { address = it })
+            TField(I18n.t("العنوان"), address, { address = it })
             Spacer(Modifier.height(8.dp))
-            TField("البريد الإلكتروني", email, { email = it }, keyboardType = androidx.compose.ui.text.input.KeyboardType.Email)
+            TField(I18n.t("البريد الإلكتروني"), email, { email = it }, keyboardType = androidx.compose.ui.text.input.KeyboardType.Email)
             Spacer(Modifier.height(8.dp))
-            DropdownField("نوع العميل", CLIENT_TYPES, type, { type = it })
+            DropdownField(I18n.t("نوع العميل"), CLIENT_TYPES, type, { type = it })
             Spacer(Modifier.height(8.dp))
-            TField("ملاحظات", notes, { notes = it }, singleLine = false, minLines = 3)
+            TField(I18n.t("ملاحظات"), notes, { notes = it }, singleLine = false, minLines = 3)
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = {
@@ -266,7 +267,7 @@ fun ClientFormScreen(vm: AppViewModel, id: Long) {
                     vm.bump(); vm.back()
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("حفظ") }
+            ) { Text(I18n.t("حفظ")) }
             Spacer(Modifier.height(20.dp))
         }
     }
@@ -287,25 +288,25 @@ fun CompanyFormScreen(vm: AppViewModel, clientId: Long, id: Long) {
     var notes by remember { mutableStateOf(existing?.notes ?: "") }
     var err by remember { mutableStateOf(false) }
 
-    Screen(title = if (id > 0) "تعديل شركة" else "شركة جديدة", onBack = { vm.back() }) { pad ->
+    Screen(title = if (id > 0) I18n.t("تعديل شركة") else I18n.t("شركة جديدة"), onBack = { vm.back() }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
-            TField("اسم الشركة *", name, { name = it; err = false }, supporting = if (err) "اسم الشركة مطلوب" else null)
+            TField(I18n.t("اسم الشركة *"), name, { name = it; err = false }, supporting = if (err) I18n.t("اسم الشركة مطلوب") else null)
             Spacer(Modifier.height(8.dp))
-            DropdownField("الشكل القانوني", COMPANY_FORMS, form, { form = it })
+            DropdownField(I18n.t("الشكل القانوني"), COMPANY_FORMS, form, { form = it })
             Spacer(Modifier.height(8.dp))
-            TField("النشاط", activity, { activity = it })
+            TField(I18n.t("النشاط"), activity, { activity = it })
             Spacer(Modifier.height(8.dp))
-            TField("رقم السجل التجاري", crn, { crn = it })
+            TField(I18n.t("رقم السجل التجاري"), crn, { crn = it })
             Spacer(Modifier.height(8.dp))
-            TField("الرقم الضريبي", tax, { tax = it })
+            TField(I18n.t("الرقم الضريبي"), tax, { tax = it })
             Spacer(Modifier.height(8.dp))
-            TField("العنوان", address, { address = it })
+            TField(I18n.t("العنوان"), address, { address = it })
             Spacer(Modifier.height(8.dp))
-            DateField("تاريخ التأسيس", founded, { founded = it })
+            DateField(I18n.t("تاريخ التأسيس"), founded, { founded = it })
             Spacer(Modifier.height(8.dp))
-            TField("بيانات التواصل", contact, { contact = it })
+            TField(I18n.t("بيانات التواصل"), contact, { contact = it })
             Spacer(Modifier.height(8.dp))
-            TField("ملاحظات", notes, { notes = it }, singleLine = false, minLines = 2)
+            TField(I18n.t("ملاحظات"), notes, { notes = it }, singleLine = false, minLines = 2)
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = {
@@ -320,7 +321,7 @@ fun CompanyFormScreen(vm: AppViewModel, clientId: Long, id: Long) {
                     vm.bump(); vm.back()
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("حفظ") }
+            ) { Text(I18n.t("حفظ")) }
             Spacer(Modifier.height(20.dp))
         }
     }

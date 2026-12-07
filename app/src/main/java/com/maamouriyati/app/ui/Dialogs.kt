@@ -1,5 +1,6 @@
 package com.maamouriyati.app.ui
 
+import com.maamouriyati.app.data.I18n
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,28 +31,28 @@ fun ExpenseDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial.id == 0L) "إضافة تكلفة" else "تعديل تكلفة") },
+        title = { Text(if (initial.id == 0L) I18n.t("إضافة تكلفة") else I18n.t("تعديل تكلفة")) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
-                TField("اسم المصروف", name, { name = it })
+                TField(I18n.t("اسم المصروف"), name, { name = it })
                 Spacer(Modifier.height(6.dp))
-                TField("المبلغ (ج.م)", amount, { amount = it }, keyboardType = KeyboardType.Decimal)
+                TField(I18n.t("المبلغ (ج.م)"), amount, { amount = it }, keyboardType = KeyboardType.Decimal)
                 Spacer(Modifier.height(6.dp))
-                DropdownField("التصنيف", EXPENSE_CATEGORIES, category, { category = it })
+                DropdownField(I18n.t("التصنيف"), EXPENSE_CATEGORIES, category, { category = it })
                 Spacer(Modifier.height(6.dp))
-                DateField("التاريخ", date, { date = it })
+                DateField(I18n.t("التاريخ"), date, { date = it })
                 Spacer(Modifier.height(6.dp))
-                DropdownField("طريقة الدفع", PAY_METHODS, method, { method = it })
+                DropdownField(I18n.t("طريقة الدفع"), PAY_METHODS, method, { method = it })
                 Spacer(Modifier.height(6.dp))
-                TField("اللي دفع", payer, { payer = it })
+                TField(I18n.t("اللي دفع"), payer, { payer = it })
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(checked = paid, onCheckedChange = { paid = it })
                     Spacer(Modifier.width(8.dp))
-                    Text(if (paid) "مدفوع" else "مستحق (لسه ما اتدفعش)")
+                    Text(if (paid) I18n.t("مدفوع") else I18n.t("مستحق (لسه ما اتدفعش)"))
                 }
                 Spacer(Modifier.height(6.dp))
-                TField("ملاحظات", notes, { notes = it }, singleLine = false, minLines = 2)
+                TField(I18n.t("ملاحظات"), notes, { notes = it }, singleLine = false, minLines = 2)
             }
         },
         confirmButton = {
@@ -70,9 +71,9 @@ fun ExpenseDialog(
                     )
                 )
                 onDismiss()
-            }) { Text("حفظ") }
+            }) { Text(I18n.t("حفظ")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(I18n.t("إلغاء")) } }
     )
 }
 
@@ -86,20 +87,20 @@ fun ActionDialog(title: String, onDismiss: () -> Unit, onSave: (String, String, 
         title = { Text(title) },
         text = {
             Column {
-                TField("عنوان الإجراء", t, { t = it })
+                TField(I18n.t("عنوان الإجراء"), t, { t = it })
                 Spacer(Modifier.height(6.dp))
-                DateField("التاريخ", date, { date = it })
+                DateField(I18n.t("التاريخ"), date, { date = it })
                 Spacer(Modifier.height(6.dp))
-                TField("ملاحظات", notes, { notes = it }, singleLine = false, minLines = 2)
+                TField(I18n.t("ملاحظات"), notes, { notes = it }, singleLine = false, minLines = 2)
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 if (t.isNotBlank()) onSave(t, date, notes)
                 onDismiss()
-            }) { Text("إضافة") }
+            }) { Text(I18n.t("إضافة")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(I18n.t("إلغاء")) } }
     )
 }
 
@@ -113,20 +114,20 @@ fun MoneyDialog(title: String, onDismiss: () -> Unit, onSave: (String, Long, Str
         title = { Text(title) },
         text = {
             Column {
-                TField("البيان", t, { t = it })
+                TField(I18n.t("البيان"), t, { t = it })
                 Spacer(Modifier.height(6.dp))
-                TField("المبلغ (ج.م)", amount, { amount = it }, keyboardType = KeyboardType.Decimal)
+                TField(I18n.t("المبلغ (ج.م)"), amount, { amount = it }, keyboardType = KeyboardType.Decimal)
                 Spacer(Modifier.height(6.dp))
-                DateField("التاريخ", date, { date = it })
+                DateField(I18n.t("التاريخ"), date, { date = it })
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 onSave(t, parseMoney(amount), date)
                 onDismiss()
-            }) { Text("حفظ") }
+            }) { Text(I18n.t("حفظ")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(I18n.t("إلغاء")) } }
     )
 }
 
@@ -141,9 +142,9 @@ fun TextInputDialog(title: String, label: String, onDismiss: () -> Unit, onSave:
             TextButton(onClick = {
                 if (v.isNotBlank()) onSave(v)
                 onDismiss()
-            }) { Text("حفظ") }
+            }) { Text(I18n.t("حفظ")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(I18n.t("إلغاء")) } }
     )
 }
 
@@ -162,6 +163,6 @@ fun PickDialog(title: String, options: List<String>, onDismiss: () -> Unit, onPi
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(I18n.t("إغلاق")) } }
     )
 }

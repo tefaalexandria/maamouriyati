@@ -1,5 +1,6 @@
 package com.maamouriyati.app.ui
 
+import com.maamouriyati.app.data.I18n
 import android.app.Application
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -100,31 +101,31 @@ fun BottomNav(vm: AppViewModel, selected: Int) {
             selected = selected == 0,
             onClick = { vm.top() },
             icon = { Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(22.dp)) },
-            label = { Text("الرئيسية", fontSize = 11.sp) }
+            label = { Text(I18n.t("الرئيسية"), fontSize = 11.sp) }
         )
         NavigationBarItem(
             selected = selected == 1,
             onClick = { vm.top(); vm.go(Scr.Tasks) },
             icon = { Icon(Icons.Default.List, contentDescription = null, modifier = Modifier.size(22.dp)) },
-            label = { Text("المهام", fontSize = 11.sp) }
+            label = { Text(I18n.t("المهام"), fontSize = 11.sp) }
         )
         NavigationBarItem(
             selected = selected == 2,
             onClick = { vm.top(); vm.go(Scr.Clients) },
             icon = { Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(22.dp)) },
-            label = { Text("العملاء", fontSize = 11.sp) }
+            label = { Text(I18n.t("العملاء"), fontSize = 11.sp) }
         )
         NavigationBarItem(
             selected = selected == 3,
             onClick = { vm.top(); vm.go(Scr.Templates) },
             icon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(22.dp)) },
-            label = { Text("القوالب", fontSize = 11.sp) }
+            label = { Text(I18n.t("القوالب"), fontSize = 11.sp) }
         )
         NavigationBarItem(
             selected = selected == 4,
             onClick = { vm.top(); vm.go(Scr.Settings) },
             icon = { Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(22.dp)) },
-            label = { Text("الإعدادات", fontSize = 11.sp) }
+            label = { Text(I18n.t("الإعدادات"), fontSize = 11.sp) }
         )
     }
 }

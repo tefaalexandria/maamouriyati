@@ -189,7 +189,7 @@ val COMPANY_FORMS = listOf("ذات مسؤولية محدودة", "شخص واح�
 
 /** المبالغ تتخزن بالقرش (Long) لتفادي أخطاء الفاصلة العائمة. */
 fun money(piastres: Long): String =
-    String.format(java.util.Locale.US, "%,.2f", piastres / 100.0) + " ج.م"
+    String.format(java.util.Locale.US, "%,.2f", piastres / 100.0) + " " + I18n.t("ج.م")
 
 fun moneyPlain(piastres: Long): String =
     String.format(java.util.Locale.US, "%,.2f", piastres / 100.0)

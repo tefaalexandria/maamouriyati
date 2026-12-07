@@ -115,6 +115,7 @@ object I18n {
 }
 
 internal val EN_MAP: Map<String, String> = mapOf(
+    "ج.م" to "EGP",
     "لغة التطبيق" to "App language",
     "عربي" to "Arabic",
     "اللغة" to "Language",

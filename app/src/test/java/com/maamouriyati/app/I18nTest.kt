@@ -105,4 +105,21 @@ class I18nTest {
         assertEquals("حفظ", I18n.t("حفظ"))
         assertEquals("قيد التنفيذ", I18n.td("قيد التنفيذ"))
     }
+
+    @Test
+    fun moneyUsesTheUiLanguage() {
+        I18n.en = true
+        assertEquals("1,234.50 EGP", com.maamouriyati.app.data.money(123450L))
+        I18n.en = false
+        assertEquals("1,234.50 ج.م", com.maamouriyati.app.data.money(123450L))
+    }
+
+    @Test
+    fun datesFollowTheUiLanguage() {
+        I18n.en = true
+        assertEquals("30 Nov 2026", com.maamouriyati.app.data.Today.pretty("2026-11-30"))
+        I18n.en = false
+        val ar = com.maamouriyati.app.data.Today.pretty("2026-11-30")
+        assertTrue("expected Arabic month, got $ar", ar.contains("نوفمبر"))
+    }
 }

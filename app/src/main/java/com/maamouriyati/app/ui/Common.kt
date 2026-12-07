@@ -1,5 +1,6 @@
 package com.maamouriyati.app.ui
 
+import com.maamouriyati.app.data.I18n
 import android.Manifest
 import android.app.DatePickerDialog
 import android.content.Intent
@@ -54,11 +55,14 @@ fun Screen(
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = I18n.t("رجوع"))
                         }
                     }
                 },
-                actions = actions,
+                actions = {
+                    LangToggle()
+                    actions()
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
@@ -72,6 +76,17 @@ fun Screen(
         containerColor = MaterialTheme.colorScheme.background,
         content = content
     )
+}
+
+@Composable
+fun LangToggle() {
+    val ctx = LocalContext.current
+    TextButton(
+        onClick = { I18n.toggle(ctx); Reminders.ensureChannel(ctx) },
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary)
+    ) {
+        Text(if (I18n.en) "ع" else "EN", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable
@@ -139,7 +154,7 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier
         }
         if (value.isNotBlank()) {
             IconButton(onClick = { onChange("") }) {
-                Icon(Icons.Default.Clear, contentDescription = "مسح التاريخ")
+                Icon(Icons.Default.Clear, contentDescription = I18n.t("مسح التاريخ"))
             }
         }
     }
@@ -180,7 +195,7 @@ fun TimeField(label: String, value: String, onChange: (String) -> Unit, modifier
         }
         if (value.isNotBlank()) {
             IconButton(onClick = { onChange("") }) {
-                Icon(Icons.Default.Clear, contentDescription = "مسح الوقت")
+                Icon(Icons.Default.Clear, contentDescription = I18n.t("مسح الوقت"))
             }
         }
     }
@@ -203,7 +218,7 @@ fun DropdownField(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(
-                    text = if (selected.isBlank()) label else selected,
+                    text = if (selected.isBlank()) label else I18n.td(selected),
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Start,
                     color = if (selected.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
@@ -213,7 +228,7 @@ fun DropdownField(
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 options.forEach { opt ->
                     DropdownMenuItem(
-                        text = { Text(opt) },
+                        text = { Text(I18n.td(opt)) },
                         onClick = {
                             onSelect(opt)
                             open = false
@@ -273,13 +288,13 @@ fun EmptyState(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ConfirmDialog(title: String, text: String, confirmLabel: String = "حذف", onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun ConfirmDialog(title: String, text: String, confirmLabel: String = I18n.t("حذف"), onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text(confirmLabel, color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(I18n.t("إلغاء")) } }
     )
 }
 
@@ -290,7 +305,7 @@ fun ChipRow(options: List<String>, selected: String, onSelect: (String) -> Unit)
             FilterChip(
                 selected = o == selected,
                 onClick = { onSelect(o) },
-                label = { Text(o, fontSize = 12.sp) }
+                label = { Text(I18n.td(o), fontSize = 12.sp) }
             )
         }
     }
@@ -346,7 +361,7 @@ fun ContactPickerButton(onPicked: (name: String, phone: String) -> Unit) {
             PackageManager.PERMISSION_GRANTED
         if (granted) launchPicker() else permission.launch(Manifest.permission.READ_CONTACTS)
     }) {
-        Icon(Icons.Default.Person, contentDescription = "اختيار من جهات الاتصال")
+        Icon(Icons.Default.Person, contentDescription = I18n.t("اختيار من جهات الاتصال"))
     }
 }
 
@@ -354,7 +369,7 @@ fun ContactPickerButton(onPicked: (name: String, phone: String) -> Unit) {
 @Composable
 fun PriorityPicker(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
-        Text("الأولوية", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(I18n.t("الأولوية"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PRIORITIES.forEach { p ->
@@ -374,18 +389,18 @@ fun ReminderPermissionNote(ctx: android.content.Context, modifier: Modifier = Mo
     if (!Reminders.canNotify(ctx)) {
         Column(modifier.fillMaxWidth()) {
             Text(
-                "الإشعارات مقفولة للتطبيق، فالتنبيه مش هيظهر. افتح الإعدادات وفعّل الإشعارات.",
+                I18n.t("الإشعارات مقفولة للتطبيق، فالتنبيه مش هيظهر. افتح الإعدادات وفعّل الإشعارات."),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.error
             )
-            TextButton(onClick = { Reminders.openNotificationSettings(ctx) }) { Text("فتح إعدادات الإشعارات") }
+            TextButton(onClick = { Reminders.openNotificationSettings(ctx) }) { Text(I18n.t("فتح إعدادات الإشعارات")) }
         }
     } else if (!Reminders.canExact(ctx)) {
         Column(modifier.fillMaxWidth()) {
             Text(
-                "السماح بالمنبه الدقيق مش مفعّل، فالتنبيه ممكن يتأخر شوية.",
+                I18n.t("السماح بالمنبه الدقيق مش مفعّل، فالتنبيه ممكن يتأخر شوية."),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            TextButton(onClick = { Reminders.openExactAlarmSettings(ctx) }) { Text("السماح بالتنبيه الدقيق") }
+            TextButton(onClick = { Reminders.openExactAlarmSettings(ctx) }) { Text(I18n.t("السماح بالتنبيه الدقيق")) }
         }
     }
 }

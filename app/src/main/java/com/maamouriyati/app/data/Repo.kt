@@ -781,7 +781,8 @@ object Today {
 
     fun pretty(s: String): String {
         val d = parse(s) ?: return s
-        return java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale("ar", "EG")).format(d)
+        val loc = if (I18n.en) java.util.Locale.US else java.util.Locale("ar", "EG")
+        return java.text.SimpleDateFormat("d MMM yyyy", loc).format(d)
     }
 
     fun epoch(date: String, time: String): Long {

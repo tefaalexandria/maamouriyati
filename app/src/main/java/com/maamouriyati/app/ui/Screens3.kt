@@ -15,6 +15,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +30,7 @@ import com.maamouriyati.app.data.*
 import com.maamouriyati.app.notify.Reminders
 import com.maamouriyati.app.util.Backup
 import com.maamouriyati.app.util.Files
+import com.maamouriyati.app.util.Xlsx
 
 @Composable
 fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
@@ -145,14 +149,8 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
             Spacer(Modifier.height(4.dp))
             OutlinedButton(
                 onClick = {
-                    val q = if (maps.isNotBlank()) maps else place
-                    if (q.isNotBlank()) {
-                        try {
-                            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(q))))
-                        } catch (e: Exception) {
-                            // مفيش تطبيق خرائط
-                        }
-                    }
+                    val q = if (place.isNotBlank()) place else maps
+                    if (q.isNotBlank()) Links.openMap(ctx, q, maps)
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("افتح المكان على الخريطة") }
@@ -169,6 +167,9 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
                     }
                 }
             )
+            if (empPhone.isNotBlank()) {
+                LinkRow("اتصال بالموظف", empPhone, null, "اتصال بالموظف المختص") { Links.openPhone(ctx, empPhone) }
+            }
             Spacer(Modifier.height(8.dp))
             TField("المستندات المطلوبة", requiredDocs, { requiredDocs = it }, singleLine = false, minLines = 2)
             Spacer(Modifier.height(8.dp))
@@ -251,17 +252,7 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
                     attachments.forEach { a ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(a.name, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                            TextButton(onClick = {
-                                try {
-                                    val i = Intent(Intent.ACTION_VIEW).apply {
-                                        setDataAndType(Files.uriFor(ctx, java.io.File(a.path)), "image/*")
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    ctx.startActivity(i)
-                                } catch (e: Exception) {
-                                    // مفيش عارض صور
-                                }
-                            }) { Text("فتح") }
+                            TextButton(onClick = { Links.openAttachment(ctx, a.path, a.mime) }) { Text("فتح") }
                             IconButton(onClick = { repo.deleteAttachment(a.id); vm.bump() }, modifier = Modifier.size(28.dp)) {
                                 Icon(Icons.Default.Delete, contentDescription = "حذف", modifier = Modifier.size(16.dp))
                             }
@@ -320,15 +311,26 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
 fun TemplatesScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     val repo = vm.repo
     val templates = remember(vm.tick) { repo.templates() }
-    val grouped = templates.groupBy { it.category }
-    Screen(title = "مكتبة القوالب (${templates.size})", bottomBar = bottomBar) { pad ->
+    val grouped = remember(vm.tick) { repo.templatesByDepartment() }
+    Screen(
+        title = "مكتبة القوالب (${templates.size})",
+        actions = {
+            IconButton(onClick = { vm.go(Scr.TemplateForm(0)) }) {
+                Icon(Icons.Default.Add, contentDescription = "قالب جديد")
+            }
+        },
+        bottomBar = bottomBar
+    ) { pad ->
         LazyColumn(
             Modifier.fillMaxSize().padding(pad),
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            grouped.forEach { (cat, list) ->
-                item { Text(cat, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary) }
+            grouped.forEach { (dept, list) ->
+                item {
+                    Text(dept.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
+                    Text("${list.size} مأمورية", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 items(list) { t ->
                     Card(
                         Modifier.fillMaxWidth().clickable { vm.go(Scr.TemplateDetail(t.id)) },
@@ -336,7 +338,8 @@ fun TemplatesScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                     ) {
                         Column(Modifier.padding(12.dp)) {
                             Text(t.name, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                            if (t.entity.isNotBlank()) Text(t.entity, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val sub = listOf(modeLabel(t.mode), t.entity).filter { it.isNotBlank() }.joinToString(" • ")
+                            if (sub.isNotBlank()) Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -351,15 +354,35 @@ fun TemplateDetailScreen(vm: AppViewModel, id: Long) {
     val repo = vm.repo
     val tpl = remember(id) { repo.template(id) }
     val steps = remember(id) { repo.templateSteps(id) }
+    val deptName = remember(id, vm.tick) {
+        repo.departments().firstOrNull { it.id == (tpl?.departmentId ?: 0L) }?.name ?: ""
+    }
     val clients = remember(vm.tick) { repo.clients() }
     var showUse by remember { mutableStateOf(false) }
     if (tpl == null) {
         Screen(title = "قالب", onBack = { vm.back() }) { pad -> EmptyState("القالب مش موجود", Modifier.padding(pad)) }
         return
     }
-    Screen(title = tpl.name, onBack = { vm.back() }) { pad ->
+    var showDelete by remember { mutableStateOf(false) }
+    var showAddStep by remember { mutableStateOf(false) }
+    var editStep by remember { mutableStateOf<TemplateStep?>(null) }
+
+    Screen(
+        title = tpl.name,
+        onBack = { vm.back() },
+        actions = {
+            IconButton(onClick = { vm.go(Scr.TemplateForm(tpl.id)) }) {
+                Icon(Icons.Default.Edit, contentDescription = "تعديل القالب")
+            }
+            IconButton(onClick = { showDelete = true }) {
+                Icon(Icons.Default.Delete, contentDescription = "حذف القالب")
+            }
+        }
+    ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
             SectionCard("القالب") {
+                InfoRow("الشعبة/الإدارة", deptName)
+                InfoRow("نوع التنفيذ", modeLabel(tpl.mode))
                 InfoRow("التصنيف", tpl.category)
                 InfoRow("الجهة", tpl.entity)
                 InfoRow("ملاحظات", tpl.notes)
@@ -367,15 +390,53 @@ fun TemplateDetailScreen(vm: AppViewModel, id: Long) {
             Spacer(Modifier.height(10.dp))
             SectionCard("الخطوات (${steps.size})") {
                 steps.forEachIndexed { i, s ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        Text("${i + 1}. ${s.title}", fontSize = 14.sp)
-                        if (s.docs.isNotBlank()) Text("المستندات: ${s.docs}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("${i + 1}. ${s.title}", fontSize = 14.sp)
+                            if (s.docs.isNotBlank()) Text("المستندات: ${s.docs}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(
+                            onClick = { repo.moveTemplateStep(s.id, true); vm.bump() },
+                            enabled = i > 0,
+                            modifier = Modifier.size(32.dp)
+                        ) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "تحريك الخطوة لفوق", modifier = Modifier.size(18.dp)) }
+                        IconButton(
+                            onClick = { repo.moveTemplateStep(s.id, false); vm.bump() },
+                            enabled = i < steps.size - 1,
+                            modifier = Modifier.size(32.dp)
+                        ) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "تحريك الخطوة لتحت", modifier = Modifier.size(18.dp)) }
+                        IconButton(onClick = { editStep = s }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Default.Edit, contentDescription = "تعديل الخطوة", modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { repo.deleteTemplateStep(s.id); vm.bump() }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Default.Delete, contentDescription = "حذف الخطوة", modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(onClick = { showAddStep = true }, modifier = Modifier.fillMaxWidth()) { Text("+ إضافة خطوة") }
             }
             Spacer(Modifier.height(12.dp))
             Button(onClick = { showUse = true }, modifier = Modifier.fillMaxWidth()) { Text("استخدم القالب في تاسك جديد") }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+    if (showDelete) {
+        ConfirmDialog(
+            "حذف القالب",
+            "هيتشال من المكتبة ومش هيظهر تاني. التاسكات اللي اتعملت منه قبل كده مش بتتأثر.",
+            "احذف القالب",
+            { repo.deleteTemplate(tpl.id); vm.bump(); vm.back() }
+        ) { showDelete = false }
+    }
+    if (showAddStep) {
+        TemplateStepDialog("إضافة خطوة", "", "", { showAddStep = false }) { title, docs ->
+            repo.addTemplateStep(tpl.id, title, docs); vm.bump()
+        }
+    }
+    editStep?.let { step ->
+        TemplateStepDialog("تعديل الخطوة", step.title, step.docs, { editStep = null }) { title, docs ->
+            repo.updateTemplateStep(step.id, title, docs); vm.bump()
         }
     }
     if (showUse) {
@@ -477,6 +538,21 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     var lastExport by remember { mutableStateOf<java.io.File?>(null) }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
+    var xlsxFile by remember { mutableStateOf<java.io.File?>(null) }
+
+    val createXlsx = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    ) { uri: Uri? ->
+        val f = xlsxFile
+        if (uri != null && f != null) {
+            try {
+                ctx.contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } }
+                message = "اتحفظ ملف Excel على الجهاز"
+            } catch (e: Exception) {
+                message = "فشل حفظ ملف Excel"
+            }
+        }
+    }
 
     val createDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
         val f = lastExport
@@ -504,6 +580,16 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
         f
     } catch (e: Exception) {
         message = "فشل تجهيز النسخة"
+        null
+    }
+
+    fun exportXlsx(): java.io.File? = try {
+        val f = Xlsx.exportReport(ctx, repo)
+        xlsxFile = f
+        message = "ملف Excel جاهز (" + (f.length() / 1024) + " كيلو)"
+        f
+    } catch (e: Exception) {
+        message = "فشل تجهيز ملف Excel"
         null
     }
 
@@ -568,6 +654,47 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                 }
             }
             Spacer(Modifier.height(10.dp))
+            SectionCard("تصدير Excel") {
+                Text("ملف Excel واحد (.xlsx) فيه شيت لكل جدول: العملاء، الشركات، التاسكات، الخطوات، إجراءات الخطوات، المصروفات، القوالب.", fontSize = 12.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "المبالغ أرقام حقيقية بالجنيه، والتواريخ تواريخ حقيقية، والعناوين عربية من اليمين للشمال. التصدير للقراءة بس — مفيش استيراد من Excel.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = {
+                        if (exportXlsx() != null) {
+                            try {
+                                createXlsx.launch("maamouriyati-" + Today.value() + ".xlsx")
+                            } catch (e: Exception) {
+                                message = "فشل فتح شاشة الحفظ"
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("تصدير Excel وحفظه على الجهاز") }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        val f = exportXlsx() ?: return@OutlinedButton
+                        try {
+                            val uri = Files.uriFor(ctx, f)
+                            val i = Intent(Intent.ACTION_SEND).apply {
+                                type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            ctx.startActivity(Intent.createChooser(i, "مشاركة ملف Excel"))
+                        } catch (e: Exception) {
+                            message = "فشل المشاركة"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("مشاركة ملف Excel (واتساب/درايف)") }
+            }
+            Spacer(Modifier.height(10.dp))
             SectionCard("إحصائيات") {
                 InfoRow("العملاء", stats.clients.toString())
                 InfoRow("الشركات", stats.companies.toString())
@@ -577,9 +704,37 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
             }
             Spacer(Modifier.height(10.dp))
             SectionCard("عن التطبيق") {
-                Text("مأمورياتي — إدارة المأموريات والإجراءات الحكومية والضريبية للمحاسبين والمحامين.", fontSize = 13.sp)
+                Text(
+                    """تطبيق «مأمورياتي» هو أداة عمل عملية صُممت لمساعدة المحاسبين القانونيين والمحامين في مصر على تنظيم ومتابعة المأموريات والخدمات الحكومية وإدارتها بصورة واضحة ومنظمة، بدايةً من معرفة الإجراءات المطلوبة وحتى إتمام الخدمة.
+
+يضم التطبيق مكتبة من القوالب الجاهزة التي تغطي ١٥ خدمة موزعة على أربعة أقسام رئيسية: الضرائب، والسجل التجاري، والتأمينات الاجتماعية، والتوقيع والختم الإلكتروني. ويتضمن كل قالب تسلسل الخطوات المطلوبة، والمستندات اللازمة، والجهة المختصة بتقديم الطلب.
+
+كما يتيح التطبيق إدارة العملاء والشركات وربط كل مأمورية بصاحبها، مع إمكانية متابعة المهام خطوة بخطوة، ومعرفة ما تم تنفيذه وما تبقى، وتسجيل المصروفات على مستوى كل خطوة أو المأمورية بالكامل.
+
+ويوفر «مأمورياتي» إمكانية تصدير البيانات إلى Excel، وإنشاء نسخة احتياطية كاملة، ومشاركة الملفات بسهولة.
+
+سواء كنت تدير أعمال عدة عملاء أو تتابع أكثر من مأمورية في الوقت نفسه، يساعدك التطبيق على تنظيم إجراءاتك، وضبط مصروفاتك، وتقليل احتمالات نسيان الخطوات أو المستندات المطلوبة، من خلال واجهة عربية بالكامل تدعم اتجاه الكتابة من اليمين إلى اليسار.
+
+المزايا:
+• ١٥ قالب خدمة جاهز: إجراءات الضرائب والسجل التجاري والتأمينات والتوقيع والختم الإلكتروني.
+• إدارة العملاء والشركات: ربط كل مأمورية بالعميل أو الشركة المعنية.
+• متابعة دقيقة للمهام: معرفة الخطوات المنفذة والمتبقية لكل مأمورية.
+• إدارة المصروفات: تسجيل ومتابعة تكلفة كل خطوة وإجمالي تكلفة المأمورية.
+• تصدير ومشاركة البيانات: تصدير إلى Excel، وإنشاء نسخ احتياطية، ومشاركة الملفات.""",
+                    fontSize = 13.sp
+                )
                 Spacer(Modifier.height(6.dp))
-                Text("الإصدار 1.0.0 • بيانات محلية على الجهاز • أوفلاين بالكامل", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("الإصدار 1.0.0", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(10.dp))
+            SectionCard("صاحب التطبيق") {
+                Text("أحمد توفيق — محاسب قانوني", fontSize = 14.sp)
+                Spacer(Modifier.height(6.dp))
+                LinkRow("الإيميل", "ebnalex@gmail.com", Links.mailUri("ebnalex@gmail.com"), "إرسال إيميل لأحمد") { Links.openMail(ctx, "ebnalex@gmail.com") }
+                LinkRow("التليفون", "+201270180195", Links.telUri("+201270180195"), "اتصال بأحمد") { Links.openPhone(ctx, "+201270180195") }
+                LinkRow("واتساب", "محادثة على واتساب", Links.webUri("https://wa.me/201270180195"), "فتح واتساب على رقم أحمد") { Links.open(ctx, Links.webUri("https://wa.me/201270180195")) }
+                LinkRow("فيسبوك", "صفحة صاحب التطبيق", Links.webUri("https://www.facebook.com/share/1EZaUS5iTV/"), "فتح صفحة فيسبوك") { Links.open(ctx, Links.webUri("https://www.facebook.com/share/1EZaUS5iTV/")) }
+                LinkRow("جيت هاب", "github.com/tefaalexandria", Links.webUri("https://github.com/tefaalexandria"), "فتح حساب جيت هاب") { Links.open(ctx, Links.webUri("https://github.com/tefaalexandria")) }
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -613,5 +768,128 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                 TextButton(onClick = { confirmImport = false; pendingUri = null }) { Text("إلغاء") }
             }
         )
+    }
+}
+
+/** حوار إضافة/تعديل خطوة في القالب: عنوان + مستندات. */
+@Composable
+fun TemplateStepDialog(
+    title: String,
+    initialTitle: String,
+    initialDocs: String,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit
+) {
+    var t by remember { mutableStateOf(initialTitle) }
+    var d by remember { mutableStateOf(initialDocs) }
+    var err by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                TField("عنوان الخطوة *", t, { t = it; err = false }, supporting = if (err) "العنوان مطلوب" else null)
+                Spacer(Modifier.height(8.dp))
+                TField("المستندات المطلوبة", d, { d = it }, singleLine = false, minLines = 2)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (t.isBlank()) { err = true; return@TextButton }
+                onSave(t.trim(), d.trim())
+                onDismiss()
+            }) { Text("حفظ") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
+    )
+}
+
+/** إنشاء قالب جديد من الصفر أو تعديل بيانات قالب موجود. */
+@Composable
+fun TemplateFormScreen(vm: AppViewModel, id: Long) {
+    val repo = vm.repo
+    val existing = remember(id) { if (id > 0L) repo.template(id) else null }
+    val depts = remember(vm.tick) { repo.departments() }
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var entity by remember { mutableStateOf(existing?.entity ?: "") }
+    var notes by remember { mutableStateOf(existing?.notes ?: "") }
+    var mode by remember { mutableStateOf(existing?.mode ?: MODE_MIXED) }
+    var deptName by remember {
+        mutableStateOf(depts.firstOrNull { it.id == (existing?.departmentId ?: 0L) }?.name ?: "")
+    }
+    var showNewDept by remember { mutableStateOf(false) }
+    var err by remember { mutableStateOf(false) }
+
+    val deptOptions = listOf("من غير شعبة") + depts.map { it.name }.filter { it != "من غير شعبة" }
+    val modeOptions = listOf(modeLabel(MODE_ONLINE), modeLabel(MODE_FIELD), modeLabel(MODE_MIXED))
+
+    Screen(
+        title = if (id > 0L) "تعديل القالب" else "قالب جديد",
+        onBack = { vm.back() }
+    ) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
+            SectionCard("بيانات المأمورية") {
+                TField(
+                    "اسم المأمورية *", name, { name = it; err = false },
+                    supporting = if (err) "الاسم مطلوب" else null
+                )
+                Spacer(Modifier.height(8.dp))
+                DropdownField(
+                    "الشعبة/الإدارة",
+                    deptOptions,
+                    deptName.ifBlank { "من غير شعبة" },
+                    { picked -> deptName = if (picked == "من غير شعبة") "" else picked }
+                )
+                TextButton(onClick = { showNewDept = true }) { Text("+ شعبة جديدة") }
+                Spacer(Modifier.height(4.dp))
+                DropdownField("نوع التنفيذ", modeOptions, modeLabel(mode), { picked ->
+                    mode = when (picked) {
+                        modeLabel(MODE_ONLINE) -> MODE_ONLINE
+                        modeLabel(MODE_FIELD) -> MODE_FIELD
+                        else -> MODE_MIXED
+                    }
+                })
+                Spacer(Modifier.height(8.dp))
+                TField("الجهة", entity, { entity = it })
+                Spacer(Modifier.height(8.dp))
+                TField("ملاحظات", notes, { notes = it }, singleLine = false, minLines = 3)
+            }
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = {
+                    if (name.isBlank()) { err = true; return@Button }
+                    val deptId = if (deptName.isBlank()) 0L else repo.ensureDepartment(deptName)
+                    val newId = repo.saveTemplate(
+                        Template(
+                            id = id,
+                            category = deptName,
+                            name = name.trim(),
+                            entity = entity.trim(),
+                            notes = notes.trim(),
+                            mode = mode,
+                            departmentId = deptId
+                        )
+                    )
+                    vm.bump()
+                    if (id > 0L) vm.back() else vm.go(Scr.TemplateDetail(newId))
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("حفظ") }
+            if (id == 0L) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "بعد الحفظ هتقدر تضيف خطواته وترتبها من شاشة القالب.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+
+    if (showNewDept) {
+        TextInputDialog("شعبة جديدة", "اسم الشعبة", { showNewDept = false }) { v ->
+            deptName = v.trim()
+        }
     }
 }

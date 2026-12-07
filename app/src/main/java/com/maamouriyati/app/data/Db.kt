@@ -23,7 +23,9 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
         db.execSQL("CREATE TABLE step_actions(id INTEGER PRIMARY KEY AUTOINCREMENT, step_id INTEGER NOT NULL REFERENCES steps(id) ON DELETE CASCADE, kind TEXT, title TEXT, date TEXT, notes TEXT, done INTEGER)")
         db.execSQL("CREATE TABLE expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, step_id INTEGER REFERENCES steps(id) ON DELETE CASCADE, name TEXT, category TEXT, amount_piastres INTEGER NOT NULL DEFAULT 0, date TEXT, method TEXT, payer TEXT, paid INTEGER NOT NULL DEFAULT 1, notes TEXT)")
         db.execSQL("CREATE TABLE collections(id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, title TEXT, amount_piastres INTEGER NOT NULL DEFAULT 0, date TEXT, notes TEXT)")
-        db.execSQL("CREATE TABLE templates(id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT, name TEXT, entity TEXT, notes TEXT)")
+        db.execSQL("CREATE TABLE templates(id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT, name TEXT, entity TEXT, notes TEXT, builtin INTEGER NOT NULL DEFAULT 0, edited INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, seed_key TEXT, seed_version INTEGER NOT NULL DEFAULT 0, mode TEXT NOT NULL DEFAULT 'mixed', department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL)")
+        db.execSQL("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)")
+        db.execSQL("CREATE TABLE departments(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, sort_order INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE template_steps(id INTEGER PRIMARY KEY AUTOINCREMENT, template_id INTEGER NOT NULL REFERENCES templates(id) ON DELETE CASCADE, title TEXT, docs TEXT, sort_order INTEGER)")
         db.execSQL("CREATE TABLE attachments(id INTEGER PRIMARY KEY AUTOINCREMENT, step_id INTEGER NOT NULL REFERENCES steps(id) ON DELETE CASCADE, path TEXT NOT NULL, name TEXT, mime TEXT, created_at INTEGER)")
 
@@ -36,40 +38,201 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
         db.execSQL("CREATE INDEX idx_exp_step ON expenses(step_id)")
         db.execSQL("CREATE INDEX idx_col_task ON collections(task_id)")
         db.execSQL("CREATE INDEX idx_tpl_steps ON template_steps(template_id)")
+        db.execSQL("CREATE INDEX idx_tpl_dept ON templates(department_id)")
         db.execSQL("CREATE INDEX idx_att_step ON attachments(step_id)")
         db.execSQL("CREATE INDEX idx_steps_remind ON steps(remind_at)")
 
-        seedTemplates(db)
+        syncBuiltinTemplates(db)
+    }
+
+    /**
+     * لو بيانات القوالب اتغيّرت من غير ما نسخة السكيما تتغيّر، بنزامنها أول ما القاعدة تفتح.
+     * القوالب اللي المستخدم عدّلها أو حذفها مبتتلمسش زي ما هي.
+     */
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        val stored = try {
+            db.rawQuery("SELECT value FROM meta WHERE key='seed_version'", null).use {
+                if (it.moveToFirst()) it.getString(0)?.toIntOrNull() ?: 0 else 0
+            }
+        } catch (e: Exception) {
+            0
+        }
+        if (stored < SEED_VERSION) syncBuiltinTemplates(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // ترحيلات تدريجية: كل خطوة ترحيل هنا تُطبّق بالترتيب. لا حذف تدميري.
         var v = oldVersion
         if (v < 1) v = 1
-        // مثال مستقبلي:
-        // if (v == 1) { db.execSQL("ALTER TABLE ..."); v = 2 }
+
+        if (v < 2) {
+            // v2: علامات القوالب المدمجة + إصدار الـseed.
+            db.execSQL("ALTER TABLE templates ADD COLUMN builtin INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE templates ADD COLUMN edited INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE templates ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE templates ADD COLUMN seed_key TEXT")
+            db.execSQL("ALTER TABLE templates ADD COLUMN seed_version INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT)")
+
+            // ربط القوالب المدمجة الموجودة (v1) بالـseed بمطابقة الاسم بس.
+            // مفيش أي تخمين بالترتيب: أي قالب مش لاقي مفتاح بالاسم بيتعلّم "اتلمس"
+            // وبيفضل بنصه القديم زي ما هو، لحد ما المستخدم يعدّله بنفسه.
+            for (t in Seed.templates) {
+                val tag = ContentValues().apply {
+                    put("builtin", 1)
+                    put("seed_key", t.key)
+                    put("seed_version", 0) // هيتحدّث في syncBuiltinTemplates
+                }
+                db.update("templates", tag, "name=? AND builtin=0 AND seed_key IS NULL", arrayOf(t.name))
+            }
+
+            // القوالب القديمة اللي ملهاش مفتاح: دي إما مدمجة اتغيّر اسمها أو قوالب
+            // أنشأها المستخدم. الاتنين بيتعلّموا "متلمس" ومش هيتكتب فوقهم.
+            var maxSeedId = 0L
+            db.rawQuery("SELECT id FROM templates ORDER BY id LIMIT 1 OFFSET ?", arrayOf((Seed.templates.size - 1).toString())).use {
+                if (it.moveToFirst()) maxSeedId = it.getLong(0)
+            }
+            if (maxSeedId > 0) {
+                db.execSQL(
+                    "UPDATE templates SET builtin=1, edited=1, seed_key='legacy-'||id " +
+                        "WHERE builtin=0 AND seed_key IS NULL AND id<=?",
+                    arrayOf(maxSeedId)
+                )
+            }
+            v = 2
+        }
+
+        if (v < 3) {
+            // v3: نوع تنفيذ القالب (أونلاين/ميداني/مختلط)
+            db.execSQL("ALTER TABLE templates ADD COLUMN mode TEXT NOT NULL DEFAULT 'mixed'")
+            v = 3
+        }
+
+        if (v < 4) {
+            // v4: تصنيف على مستويين — شعبة/إدارة ← مأمورية.
+            db.execSQL("CREATE TABLE IF NOT EXISTS departments(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, sort_order INTEGER NOT NULL DEFAULT 0)")
+            db.execSQL("ALTER TABLE templates ADD COLUMN department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_tpl_dept ON templates(department_id)")
+            // بنحوّل التصنيف المسطح القديم لشعب، عشان مفيش قالب يفضل من غير شعبة
+            db.execSQL("INSERT OR IGNORE INTO departments(name, sort_order) SELECT DISTINCT category, 0 FROM templates WHERE category IS NOT NULL AND TRIM(category) <> ''")
+            db.execSQL("UPDATE templates SET department_id = (SELECT d.id FROM departments d WHERE d.name = templates.category) WHERE department_id IS NULL")
+            v = 4
+        }
+
+        // مزامنة القوالب المدمجة مع إصدار الـseed الحالي (بتتخطى اللي المستخدم عدّله أو حذفه).
+        syncBuiltinTemplates(db)
     }
 
-    private fun seedTemplates(db: SQLiteDatabase) {
-        for (t in Seed.templates) {
-            val cv = ContentValues()
-            cv.put("category", t.category)
-            cv.put("name", t.name)
-            cv.put("entity", t.entity)
-            cv.put("notes", t.notes)
-            val tid = db.insert("templates", null, cv)
-            t.steps.forEachIndexed { i, s ->
-                val sv = ContentValues()
-                sv.put("template_id", tid)
-                sv.put("title", s.first)
-                sv.put("docs", s.second)
-                sv.put("sort_order", i)
-                db.insert("template_steps", null, sv)
+    /** بيرجّع id الشعبة، وبينشئها لو مش موجودة. */
+    private fun ensureDepartment(db: SQLiteDatabase, name: String): Long {
+        if (name.isBlank()) return 0L
+        db.rawQuery("SELECT id FROM departments WHERE name=?", arrayOf(name)).use {
+            if (it.moveToFirst()) return it.getLong(0)
+        }
+        val order = db.rawQuery("SELECT IFNULL(MAX(sort_order),0)+1 FROM departments", null).use {
+            if (it.moveToFirst()) it.getInt(0) else 1
+        }
+        return db.insert("departments", null, ContentValues().apply {
+            put("name", name)
+            put("sort_order", order)
+        })
+    }
+
+    /**
+     * مزامنة القوالب المدمجة مع إصدار الـseed الحالي.
+     * القواعد: المدمج اللي المستخدم ملمسهوش بيتحدّث (نص + ترتيب)، اللي عدّله أو حذفه بيفضل زي ما هو،
+     * والقوالب اللي أنشأها المستخدم من الصفر مبتتلمسش خالص.
+     */
+    /** إعادة مزامنة القوالب المدمجة بعد استرجاع نسخة احتياطية قديمة. */
+    fun resyncBuiltinTemplates() {
+        syncBuiltinTemplates(writableDatabase)
+    }
+
+    private fun syncBuiltinTemplates(db: SQLiteDatabase) {
+        db.beginTransaction()
+        try {
+            // قوالب قديمة اترحّلت من غير مفتاح (اسمها اتغيّر) — بنحتفظ بعددها عشان
+            // منضيفش نسخة مكرّرة من نفس القالب المدمج جنب النسخة القديمة.
+            var legacyOrphans = 0
+            db.rawQuery("SELECT COUNT(*) FROM templates WHERE seed_key LIKE 'legacy-%'", null).use {
+                if (it.moveToFirst()) legacyOrphans = it.getInt(0)
             }
+
+            for (t in Seed.templates) {
+                var existingId = 0L
+                var touched = false
+                db.rawQuery(
+                    "SELECT id, edited, deleted FROM templates WHERE seed_key=?",
+                    arrayOf(t.key)
+                ).use { c ->
+                    if (c.moveToFirst()) {
+                        existingId = c.getLong(0)
+                        touched = c.getInt(1) == 1 || c.getInt(2) == 1
+                    }
+                }
+
+                if (existingId != 0L && touched) {
+                    // المستخدم عدّل أو حذف القالب المدمج ده — منلمسوش ومنرجّعوش.
+                    continue
+                }
+
+                val deptId = ensureDepartment(db, t.department)
+
+                val cv = ContentValues().apply {
+                    put("category", t.category)
+                    put("department_id", deptId)
+                    put("name", t.name)
+                    put("entity", t.entity)
+                    put("notes", t.notes)
+                    put("builtin", 1)
+                    put("seed_key", t.key)
+                    put("seed_version", SEED_VERSION)
+                    put("mode", t.mode)
+                }
+
+                if (existingId == 0L && legacyOrphans > 0) {
+                    // في قالب قديم مش متطابق: منضيفش نسخة جديدة، ومنلمسش القديم.
+                    legacyOrphans--
+                    continue
+                }
+
+                val tid = if (existingId != 0L) {
+                    db.update("templates", cv, "id=?", arrayOf(existingId.toString()))
+                    // خطوات المدمج بتتبدل بنسخة الـseed الجديدة (بترتيبها الصح)
+                    db.delete("template_steps", "template_id=?", arrayOf(existingId.toString()))
+                    existingId
+                } else {
+                    db.insert("templates", null, cv)
+                }
+
+                t.steps.forEachIndexed { i, st ->
+                    db.insert("template_steps", null, ContentValues().apply {
+                        put("template_id", tid)
+                        put("title", st.first)
+                        put("docs", st.second)
+                        put("sort_order", i)
+                    })
+                }
+            }
+            // القوالب المدمجة القديمة اللي مش في الـseed الجديد: حذف ناعم.
+            // تختفي من المكتبة، وبياناتها تفضل محفوظة، ومبتترجعش في أي ترقية جاية.
+            val keys = Seed.templates.joinToString(",") { "'" + it.key + "'" }
+            db.execSQL(
+                "UPDATE templates SET deleted=1 WHERE builtin=1 AND edited=0 AND deleted=0 " +
+                    "AND (seed_key IS NULL OR seed_key NOT IN (" + keys + "))"
+            )
+            db.execSQL("INSERT OR REPLACE INTO meta(key, value) VALUES('seed_version', '" + SEED_VERSION + "')")
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
     }
 
     companion object {
-        const val DB_VERSION = 1
+        const val DB_VERSION = 4
+
+        /** إصدار بيانات القوالب المدمجة — زوّده كل مرة تتغيّر نصوص أو ترتيب القوالب في Seed.kt. */
+        const val SEED_VERSION = 7
     }
 }

@@ -1,6 +1,7 @@
 package com.maamouriyati.app.util
 
 import android.content.Context
+import com.maamouriyati.app.data.Db
 import com.maamouriyati.app.data.Repo
 import com.maamouriyati.app.data.Today
 import java.io.BufferedInputStream
@@ -42,7 +43,18 @@ object Backup {
         val b1 = input.read()
         input.reset()
         val isZip = b0 == 0x50 && b1 == 0x4B
-        return if (isZip) restoreZip(ctx, repo, input) else repo.importJson(input.readBytes().toString(Charsets.UTF_8))
+        val ok = if (isZip) restoreZip(ctx, repo, input) else repo.importJson(input.readBytes().toString(Charsets.UTF_8))
+        // النسخة الاحتياطية جواها جداول القوالب زي ما كانت وقت أخذها، ومفيش فيها جدول meta،
+        // فبعد الاسترجاع بنعيد مزامنة القوالب المدمجة عشان ترجع لنسخة التطبيق الحالية
+        // (من غير ما نلمس قالب عدّله المستخدم أو حذفه).
+        if (ok) {
+            try {
+                Db(ctx).resyncBuiltinTemplates()
+            } catch (e: Exception) {
+                // لو المزامنة فشلت البيانات المسترجعة زي ما هي — مش بنفشل الاسترجاع نفسه
+            }
+        }
+        return ok
     }
 
     private fun restoreZip(ctx: Context, repo: Repo, input: InputStream): Boolean {

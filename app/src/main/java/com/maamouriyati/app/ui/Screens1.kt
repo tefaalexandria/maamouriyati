@@ -152,6 +152,7 @@ fun ClientsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
 @Composable
 fun ClientDetailScreen(vm: AppViewModel, id: Long) {
     val repo = vm.repo
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val client = remember(vm.tick, id) { repo.client(id) }
     val companies = remember(vm.tick, id) { repo.companies(id) }
     val tasks = remember(vm.tick, id) { repo.tasks(null, id) }
@@ -171,10 +172,10 @@ fun ClientDetailScreen(vm: AppViewModel, id: Long) {
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
             SectionCard("بيانات العميل") {
-                InfoRow("الهاتف", client.phone)
+                LinkRow("الهاتف", client.phone, null, "اتصال بالعميل") { Links.openPhone(ctx, client.phone) }
                 InfoRow("الرقم القومي", client.nationalId)
-                InfoRow("العنوان", client.address)
-                InfoRow("الإيميل", client.email)
+                LinkRow("العنوان", client.address, Links.mapUri(client.address), "فتح عنوان العميل على الخريطة")
+                LinkRow("الإيميل", client.email, null, "إرسال إيميل للعميل") { Links.openMail(ctx, client.email) }
                 InfoRow("النوع", client.type)
                 InfoRow("ملاحظات", client.notes)
                 InfoRow("إجمالي المصروفات", money(repo.clientTotal(client.id)))

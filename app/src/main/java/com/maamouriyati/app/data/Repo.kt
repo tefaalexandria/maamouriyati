@@ -315,6 +315,14 @@ class Repo(context: Context) {
         date = c.s("date"), notes = c.s("notes"), done = c.b("done")
     )
 
+    /** كل الخطوات في كل التاسكات — للتصدير. */
+    fun allSteps(): List<Step> =
+        q("SELECT * FROM steps ORDER BY task_id, sort_order, id", null) { mapStep(it) }
+
+    /** كل إجراءات الخطوات — للتصدير. */
+    fun allActions(): List<StepAction> =
+        q("SELECT * FROM step_actions ORDER BY step_id, id", null) { mapAction(it) }
+
     fun actions(stepId: Long, kind: String): List<StepAction> =
         q("SELECT * FROM step_actions WHERE step_id=? AND kind=? ORDER BY id", arrayOf(stepId.toString(), kind)) { mapAction(it) }
 
@@ -450,13 +458,40 @@ class Repo(context: Context) {
 
     // ---------- templates ----------
     private fun mapTemplate(c: Cursor) = Template(
-        id = c.l("id"), category = c.s("category"), name = c.s("name"), entity = c.s("entity"), notes = c.s("notes")
+        id = c.l("id"), category = c.s("category"), name = c.s("name"), entity = c.s("entity"), notes = c.s("notes"),
+        mode = c.s("mode").ifBlank { MODE_MIXED },
+        departmentId = c.nl("department_id") ?: 0L
     )
 
-    fun templates(): List<Template> = q("SELECT * FROM templates ORDER BY category, id", null) { mapTemplate(it) }
+    fun departments(): List<Department> =
+        q("SELECT * FROM departments ORDER BY sort_order, name", null) {
+            Department(it.l("id"), it.s("name"), it.i("sort_order"))
+        }
+
+    fun templatesByDepartment(): List<Pair<Department, List<Template>>> {
+        val all = templates()
+        val byId = all.groupBy { it.departmentId }
+        val out = ArrayList<Pair<Department, List<Template>>>()
+        for (d in departments()) {
+            val list = byId[d.id] ?: continue
+            if (list.isNotEmpty()) out.add(d to list)
+        }
+        // أي قالب من غير شعبة (قوالب قديمة أو أنشأها المستخدم) بيظهر في الآخر
+        val orphans = byId[0L].orEmpty()
+        if (orphans.isNotEmpty()) out.add(Department(0, "من غير شعبة", 9999) to orphans)
+        return out
+    }
+
+    fun templates(): List<Template> =
+        q("SELECT * FROM templates WHERE deleted=0 ORDER BY category, id", null) { mapTemplate(it) }
 
     fun template(id: Long): Template? =
-        q("SELECT * FROM templates WHERE id=?", arrayOf(id.toString())) { mapTemplate(it) }.firstOrNull()
+        q("SELECT * FROM templates WHERE id=? AND deleted=0", arrayOf(id.toString())) { mapTemplate(it) }.firstOrNull()
+
+    /** أي تعديل في قالب مدمج بيعلّمه كـ"اتلمس" عشان الترقيات تسيبه. */
+    private fun markTemplateEdited(templateId: Long) {
+        db.update("templates", ContentValues().apply { put("edited", 1) }, "id=? AND builtin=1", arrayOf(templateId.toString()))
+    }
 
     fun templateSteps(templateId: Long): List<TemplateStep> = q(
         "SELECT * FROM template_steps WHERE template_id=? ORDER BY sort_order, id",
@@ -469,16 +504,23 @@ class Repo(context: Context) {
         cv.put("name", t.name)
         cv.put("entity", t.entity)
         cv.put("notes", t.notes)
+        cv.put("mode", t.mode)
+        if (t.departmentId > 0) cv.put("department_id", t.departmentId)
         return if (t.id == 0L) db.insert("templates", null, cv) else {
-            db.update("templates", cv, "id=?", arrayOf(t.id.toString())); t.id
+            // تعديل قالب مدمج بيسجّل إنه اتلمس، فمش هيتكتب فوقه في أي ترقية جاية
+            db.update("templates", cv, "id=?", arrayOf(t.id.toString()))
+            db.update("templates", ContentValues().apply { put("edited", 1) }, "id=? AND builtin=1", arrayOf(t.id.toString()))
+            t.id
         }
     }
 
     fun deleteTemplate(id: Long) {
-        db.delete("templates", "id=?", arrayOf(id.toString()))
+        // حذف ناعم: القالب المدمج المحذوف ميرجعش تاني مع أي تحديث للـseed
+        db.update("templates", ContentValues().apply { put("deleted", 1) }, "id=?", arrayOf(id.toString()))
     }
 
     fun addTemplateStep(templateId: Long, title: String, docs: String) {
+        markTemplateEdited(templateId)
         val order = scalarI("SELECT IFNULL(MAX(sort_order),0)+1 FROM template_steps WHERE template_id=?", arrayOf(templateId.toString()))
         db.insert("template_steps", null, ContentValues().apply {
             put("template_id", templateId)
@@ -488,7 +530,51 @@ class Repo(context: Context) {
         })
     }
 
+    /** تعديل نص خطوة في قالب. */
+    fun updateTemplateStep(id: Long, title: String, docs: String) {
+        val templateId = q("SELECT template_id FROM template_steps WHERE id=?", arrayOf(id.toString())) { it.l("template_id") }
+            .firstOrNull() ?: return
+        markTemplateEdited(templateId)
+        db.update("template_steps", ContentValues().apply {
+            put("title", title)
+            put("docs", docs)
+        }, "id=?", arrayOf(id.toString()))
+    }
+
+    /** ترتيب خطوة لفوق أو تحت جوه القالب. */
+    fun moveTemplateStep(id: Long, up: Boolean) {
+        val templateId = q("SELECT template_id FROM template_steps WHERE id=?", arrayOf(id.toString())) { it.l("template_id") }
+            .firstOrNull() ?: return
+        markTemplateEdited(templateId)
+        val all = templateSteps(templateId)
+        val idx = all.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        val target = if (up) idx - 1 else idx + 1
+        if (target < 0 || target >= all.size) return
+        // إعادة ترقيم كاملة بتضمن ترتيب صحيح حتى لو الأرقام القديمة متكررة
+        val reordered = all.toMutableList()
+        val moved = reordered.removeAt(idx)
+        reordered.add(target, moved)
+        reordered.forEachIndexed { i, s ->
+            db.update("template_steps", ContentValues().apply { put("sort_order", i) }, "id=?", arrayOf(s.id.toString()))
+        }
+    }
+
+    /** بتضيف شعبة لو مش موجودة وترجّع الـid. */
+    fun ensureDepartment(name: String): Long {
+        val clean = name.trim()
+        if (clean.isBlank()) return 0L
+        q("SELECT id FROM departments WHERE name=?", arrayOf(clean)) { it.l("id") }.firstOrNull()?.let { return it }
+        val order = scalarI("SELECT IFNULL(MAX(sort_order),0)+1 FROM departments", null)
+        return db.insert("departments", null, ContentValues().apply {
+            put("name", clean)
+            put("sort_order", order)
+        })
+    }
+
     fun deleteTemplateStep(id: Long) {
+        q("SELECT template_id FROM template_steps WHERE id=?", arrayOf(id.toString())) { it.l("template_id") }
+            .firstOrNull()?.let { markTemplateEdited(it) }
         db.delete("template_steps", "id=?", arrayOf(id.toString()))
     }
 

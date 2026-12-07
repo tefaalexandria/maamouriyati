@@ -35,6 +35,7 @@ sealed class Scr {
     data class StepDetail(val id: Long, val taskId: Long = 0) : Scr()
     data object Templates : Scr()
     data class TemplateDetail(val id: Long) : Scr()
+    data class TemplateForm(val id: Long) : Scr()
     data object Expenses : Scr()
     data object Search : Scr()
     data object Settings : Scr()
@@ -85,6 +86,7 @@ fun AppRoot(vm: AppViewModel) {
         is Scr.StepDetail -> StepDetailScreen(vm, s.id, s.taskId)
         is Scr.Templates -> TemplatesScreen(vm) { BottomNav(vm, 3) }
         is Scr.TemplateDetail -> TemplateDetailScreen(vm, s.id)
+        is Scr.TemplateForm -> TemplateFormScreen(vm, s.id)
         is Scr.Expenses -> ExpensesScreen(vm)
         is Scr.Search -> SearchScreen(vm)
         is Scr.Settings -> SettingsScreen(vm) { BottomNav(vm, 4) }

@@ -106,12 +106,23 @@ data class Attachment(
     val createdAt: Long = 0
 )
 
+/** شعبة أو إدارة في المصلحة (المستوى الأول للتصنيف). */
+data class Department(
+    val id: Long = 0,
+    val name: String = "",
+    val sortOrder: Int = 0
+)
+
 data class Template(
     val id: Long = 0,
     val category: String = "",
     val name: String = "",
     val entity: String = "",
-    val notes: String = ""
+    val notes: String = "",
+    /** نوع تنفيذ القالب: أونلاين / ميداني / مختلط. */
+    val mode: String = MODE_MIXED,
+    /** الشعبة/الإدارة اللي المأمورية بتتعمل فيها (المستوى الأول للتصنيف). */
+    val departmentId: Long = 0
 )
 
 data class TemplateStep(
@@ -154,6 +165,17 @@ val EXPENSE_CATEGORIES = listOf(
     "انتقالات", "رسوم حكومية", "تصوير وطباعة", "أتعاب مندوب", "رسوم توثيق", "أخرى"
 )
 const val CAT_OTHER = "أخرى"
+
+// نوع تنفيذ المأمورية: القالب لازم يعكس الواقع الحالي مش الإجراء الورقي القديم
+const val MODE_ONLINE = "online"
+const val MODE_FIELD = "field"
+const val MODE_MIXED = "mixed"
+
+fun modeLabel(mode: String): String = when (mode) {
+    MODE_ONLINE -> "أونلاين"
+    MODE_FIELD -> "ميداني"
+    else -> "مختلط"
+}
 val PAY_METHODS = listOf("نقدي", "محفظة إلكترونية", "تحويل بنكي", "فيزا", "أخرى")
 val CLIENT_TYPES = listOf("فرد", "شركة", "منشأة", "أخرى")
 val COMPANY_FORMS = listOf("ذات مسؤولية محدودة", "شخص واحد", "مساهمة", "منشأة فردية", "تضامن", "أخرى")

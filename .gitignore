@@ -24,3 +24,8 @@ signing.properties
 
 # Kotlin build cache
 .kotlin/
+
+# توقيع الإصدار — لا يتنشر
+keystore.properties
+*.jks
+*.keystore

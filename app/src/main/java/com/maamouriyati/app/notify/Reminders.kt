@@ -1,5 +1,6 @@
 package com.maamouriyati.app.notify
 
+import com.maamouriyati.app.data.I18n
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -37,8 +38,8 @@ object Reminders {
 
     fun ensureChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(CHANNEL, "تنبيهات المواعيد", NotificationManager.IMPORTANCE_HIGH)
-            ch.description = "تنبيه على ميعاد المهمة أو الخطوة"
+            val ch = NotificationChannel(CHANNEL, I18n.t("تنبيهات المواعيد"), NotificationManager.IMPORTANCE_HIGH)
+            ch.description = I18n.t("تنبيه على ميعاد المهمة أو الخطوة")
             ctx.getSystemService(NotificationManager::class.java)?.createNotificationChannel(ch)
         }
     }
@@ -149,8 +150,8 @@ object Reminders {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setContentIntent(open)
-            .addAction(0, "تم", pending(ctx, kind, id, ACTION_DONE, title, body))
-            .addAction(0, "تأجيل ١٠ دقايق", pending(ctx, kind, id, ACTION_SNOOZE, title, body))
+            .addAction(0, I18n.t("تم"), pending(ctx, kind, id, ACTION_DONE, title, body))
+            .addAction(0, I18n.t("تأجيل ١٠ دقايق"), pending(ctx, kind, id, ACTION_SNOOZE, title, body))
             .build()
         try {
             NotificationManagerCompat.from(ctx).notify(noteId(kind, id), n)

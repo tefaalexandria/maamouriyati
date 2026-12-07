@@ -18,7 +18,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE clients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT, national_id TEXT, address TEXT, email TEXT, type TEXT, notes TEXT, created_at INTEGER, deleted_at INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE companies(id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, name TEXT NOT NULL, legal_form TEXT, activity TEXT, crn TEXT, tax_no TEXT, address TEXT, founded_at TEXT, contact TEXT, notes TEXT)")
-        db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, company_id INTEGER REFERENCES companies(id) ON DELETE SET NULL, title TEXT NOT NULL, type TEXT, entity TEXT, start_date TEXT, due_date TEXT, assignee TEXT, status TEXT, priority TEXT, description TEXT, notes TEXT, created_at INTEGER)")
+        db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, company_id INTEGER REFERENCES companies(id) ON DELETE SET NULL, title TEXT NOT NULL, type TEXT, entity TEXT, start_date TEXT, due_date TEXT, assignee TEXT, status TEXT, priority TEXT, description TEXT, notes TEXT, due_time TEXT, remind_at INTEGER NOT NULL DEFAULT 0, created_at INTEGER)")
         db.execSQL("CREATE TABLE steps(id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, title TEXT NOT NULL, description TEXT, date TEXT, time TEXT, status TEXT, place_name TEXT, lat TEXT, lng TEXT, maps_url TEXT, employee_name TEXT, employee_phone TEXT, required_docs TEXT, submitted_docs TEXT, notes TEXT, sort_order INTEGER, skip_reason TEXT, remind_at INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE step_actions(id INTEGER PRIMARY KEY AUTOINCREMENT, step_id INTEGER NOT NULL REFERENCES steps(id) ON DELETE CASCADE, kind TEXT, title TEXT, date TEXT, notes TEXT, done INTEGER)")
         db.execSQL("CREATE TABLE expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, step_id INTEGER REFERENCES steps(id) ON DELETE CASCADE, name TEXT, category TEXT, amount_piastres INTEGER NOT NULL DEFAULT 0, date TEXT, method TEXT, payer TEXT, paid INTEGER NOT NULL DEFAULT 1, notes TEXT)")
@@ -41,6 +41,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
         db.execSQL("CREATE INDEX idx_tpl_dept ON templates(department_id)")
         db.execSQL("CREATE INDEX idx_att_step ON attachments(step_id)")
         db.execSQL("CREATE INDEX idx_steps_remind ON steps(remind_at)")
+        db.execSQL("CREATE INDEX idx_tasks_remind ON tasks(remind_at)")
 
         syncBuiltinTemplates(db)
     }
@@ -118,6 +119,17 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
             db.execSQL("INSERT OR IGNORE INTO departments(name, sort_order) SELECT DISTINCT category, 0 FROM templates WHERE category IS NOT NULL AND TRIM(category) <> ''")
             db.execSQL("UPDATE templates SET department_id = (SELECT d.id FROM departments d WHERE d.name = templates.category) WHERE department_id IS NULL")
             v = 4
+        }
+
+        if (v < 5) {
+            // v5: وقت للموعد النهائي + تنبيه على مستوى المهمة، والأولوية بقت ٣ درجات بكلام واضح.
+            db.execSQL("ALTER TABLE tasks ADD COLUMN due_time TEXT")
+            db.execSQL("ALTER TABLE tasks ADD COLUMN remind_at INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_tasks_remind ON tasks(remind_at)")
+            db.execSQL("UPDATE tasks SET priority='مهم' WHERE priority IN ('عالية')")
+            db.execSQL("UPDATE tasks SET priority='مهم جدًا' WHERE priority IN ('عاجلة')")
+            db.execSQL("UPDATE tasks SET priority='عادية' WHERE priority IN ('منخفضة') OR priority IS NULL OR priority=''")
+            v = 5
         }
 
         // مزامنة القوالب المدمجة مع إصدار الـseed الحالي (بتتخطى اللي المستخدم عدّله أو حذفه).
@@ -230,7 +242,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
     }
 
     companion object {
-        const val DB_VERSION = 4
+        const val DB_VERSION = 5
 
         /** إصدار بيانات القوالب المدمجة — زوّده كل مرة تتغيّر نصوص أو ترتيب القوالب في Seed.kt. */
         const val SEED_VERSION = 7

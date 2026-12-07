@@ -96,7 +96,7 @@ class XlsxTest {
         val parts = readZip(f.readBytes())
 
         val wb = parts["xl/workbook.xml"]!!
-        listOf("العملاء", "الشركات", "التاسكات", "الخطوات", "إجراءات الخطوات", "المصروفات", "القوالب").forEach {
+        listOf("العملاء", "الشركات", "المهام", "الخطوات", "إجراءات الخطوات", "المصروفات", "القوالب").forEach {
             assertTrue("شيت ناقص: $it", wb.contains("name=\"$it\""))
         }
 

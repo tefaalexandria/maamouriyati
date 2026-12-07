@@ -74,15 +74,15 @@ class AppFlowTest {
         c.onAllNodesWithText("أحمد توفيق", substring = true)[0].performClick()
         c.waitForIdle()
         c.onNodeWithText("بيانات العميل").assertExists()
-        c.tapScroll("+ تاسك جديد للعميل")
+        c.tapScroll("+ مهمة جديدة للعميل")
         c.waitForIdle()
 
         // 5) نموذج التاسك: خانة العنوان أول خانة
         c.type(0, "فتح ملف ضريبي")
-        c.tapScroll("إنشاء التاسك")
+        c.tapScroll("إنشاء المهمة")
         c.waitForIdle()
         c.onNodeWithText("فتح ملف ضريبي", substring = true).assertExists()
-        c.onNodeWithText("بيانات التاسك").assertExists()
+        c.onNodeWithText("بيانات المهمة").assertExists()
 
         // 6) إضافة خطوة من زرار الـFAB
         // ملاحظة موثّقة: الـFAB بيظهر في شجرة الـsemantics من غير Text ولا ContentDescription
@@ -107,7 +107,7 @@ class AppFlowTest {
         // 8) الرجوع بالزرار بتاع النظام يرجع لتفاصيل التاسك
         c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         c.waitForIdle()
-        c.onNodeWithText("بيانات التاسك").assertExists()
+        c.onNodeWithText("بيانات المهمة").assertExists()
 
         // 9) والرجوع تاني يرجع لتفاصيل العميل
         c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }

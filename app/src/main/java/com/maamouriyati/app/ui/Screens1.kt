@@ -42,7 +42,7 @@ fun HomeScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
         ) {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatTile("إجمالي التاسكات", stats.totalTasks.toString(), Modifier.weight(1f))
+                    StatTile("إجمالي المهام", stats.totalTasks.toString(), Modifier.weight(1f))
                     StatTile("جارية", stats.activeTasks.toString(), Modifier.weight(1f))
                     StatTile("مكتملة", stats.doneTasks.toString(), Modifier.weight(1f))
                     StatTile("متأخرة", stats.overdueTasks.toString(), Modifier.weight(1f), MaterialTheme.colorScheme.error)
@@ -62,7 +62,7 @@ fun HomeScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { vm.go(Scr.TaskForm(0, 0, 0)) }, modifier = Modifier.weight(1f)) { Text("تاسك جديد") }
+                    Button(onClick = { vm.go(Scr.TaskForm(0, 0, 0)) }, modifier = Modifier.weight(1f)) { Text("مهمة جديد") }
                     OutlinedButton(onClick = { vm.go(Scr.ClientForm(0)) }, modifier = Modifier.weight(1f)) { Text("عميل جديد") }
                 }
             }
@@ -198,8 +198,8 @@ fun ClientDetailScreen(vm: AppViewModel, id: Long) {
                 TextButton(onClick = { vm.go(Scr.CompanyForm(client.id, 0)) }) { Text("+ إضافة شركة") }
             }
             Spacer(Modifier.height(10.dp))
-            SectionCard("تاسكات العميل (${tasks.size})") {
-                if (tasks.isEmpty()) EmptyState("مفيش تاسكات")
+            SectionCard("مهام العميل (${tasks.size})") {
+                if (tasks.isEmpty()) EmptyState("مفيش مهام")
                 tasks.forEach { item ->
                     Column(
                         Modifier.fillMaxWidth().clickable { vm.go(Scr.TaskDetail(item.task.id)) }.padding(vertical = 6.dp)
@@ -208,7 +208,7 @@ fun ClientDetailScreen(vm: AppViewModel, id: Long) {
                         Text("${item.task.status} • ${money(item.totalPiastres)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                TextButton(onClick = { vm.go(Scr.TaskForm(0, client.id, 0)) }) { Text("+ تاسك جديد للعميل") }
+                TextButton(onClick = { vm.go(Scr.TaskForm(0, client.id, 0)) }) { Text("+ مهمة جديدة للعميل") }
             }
             Spacer(Modifier.height(20.dp))
         }

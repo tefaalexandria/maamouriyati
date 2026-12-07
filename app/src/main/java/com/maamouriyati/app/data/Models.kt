@@ -35,12 +35,15 @@ data class Task(
     val entity: String = "",
     val startDate: String = "",
     val dueDate: String = "",
+    val dueTime: String = "",
     val assignee: String = "",
     val status: String = STATUS_NEW,
     val priority: String = PRIO_NORMAL,
     val description: String = "",
     val notes: String = "",
-    val createdAt: Long = 0
+    val createdAt: Long = 0,
+    /** وقت التنبيه المسجّل (مللي ثانية)، صفر = مفيش تنبيه. */
+    val remindAt: Long = 0
 )
 
 data class Step(
@@ -61,7 +64,9 @@ data class Step(
     val submittedDocs: String = "",
     val notes: String = "",
     val sortOrder: Int = 0,
-    val skipReason: String = ""
+    val skipReason: String = "",
+    /** وقت التنبيه المسجّل للخطوة (مللي ثانية)، صفر = مفيش تنبيه. */
+    val remindAt: Long = 0
 )
 
 data class StepAction(
@@ -151,8 +156,10 @@ const val STATUS_DONE = "مكتمل"
 const val STATUS_CANCELED = "ملغي"
 
 val TASK_STATUSES = listOf(STATUS_NEW, STATUS_ACTIVE, STATUS_PAUSED, STATUS_WAITING, STATUS_DONE, STATUS_CANCELED)
-val PRIORITIES = listOf("منخفضة", "عادية", "عالية", "عاجلة")
+val PRIORITIES = listOf("عادية", "مهم", "مهم جدًا")
 const val PRIO_NORMAL = "عادية"
+const val PRIO_IMPORTANT = "مهم"
+const val PRIO_URGENT = "مهم جدًا"
 
 const val STEP_PENDING = "متبقية"
 const val STEP_DONE = "منفذة"
@@ -196,3 +203,9 @@ fun parseMoney(text: String): Long {
     val d = t.toDoubleOrNull() ?: return 0
     return Math.round(d * 100)
 }
+
+/** تنبيه مجدول لمهمة — بيُقرأ عند إعادة الجدولة بعد ريستارت الجهاز. */
+data class TaskReminder(val id: Long, val at: Long, val taskTitle: String, val clientName: String)
+
+/** تنبيه مجدول لخطوة جوه مهمة. */
+data class StepReminder(val id: Long, val at: Long, val stepTitle: String, val taskTitle: String)

@@ -17,11 +17,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maamouriyati.app.data.*
+import com.maamouriyati.app.notify.Reminders
 
 @Composable
 fun TasksScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
@@ -30,19 +32,19 @@ fun TasksScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     val all = remember(vm.tick) { repo.tasks(null) }
     val list = if (filter.isBlank()) all else all.filter { it.task.status == filter }
     Screen(
-        title = "التاسكات (${all.size})",
+        title = "المهام (${all.size})",
         bottomBar = bottomBar,
         actions = { IconButton(onClick = { vm.go(Scr.Search) }) { Icon(Icons.Default.Search, contentDescription = "بحث") } },
         fab = {
             FloatingActionButton(onClick = { vm.go(Scr.TaskForm(0, 0, 0)) }) {
-                Icon(Icons.Default.Add, contentDescription = "تاسك جديد")
+                Icon(Icons.Default.Add, contentDescription = "مهمة جديد")
             }
         }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             ChipRow(listOf("") + TASK_STATUSES, filter, { filter = it })
             if (list.isEmpty()) {
-                EmptyState("مفيش تاسكات. اضغط + لإنشاء تاسك")
+                EmptyState("مفيش مهام. اضغط + لإنشاء مهمة")
             } else {
                 LazyColumn(
                     Modifier.fillMaxSize(),
@@ -59,8 +61,7 @@ fun TasksScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
 
 @Composable
 fun TaskCard(item: TaskListItem, onClick: () -> Unit) {
-    val today = Today.value()
-    val overdue = item.task.dueDate.isNotBlank() && item.task.dueDate < today &&
+    val overdue = ReminderLogic.isOverdue(item.task.dueDate, item.task.dueTime, System.currentTimeMillis()) &&
         item.task.status != STATUS_DONE && item.task.status != STATUS_CANCELED
     Card(Modifier.fillMaxWidth().clickable { onClick() }, shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.padding(12.dp)) {
@@ -79,8 +80,12 @@ fun TaskCard(item: TaskListItem, onClick: () -> Unit) {
                 Text("مصروفات " + money(item.totalPiastres), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                 if (item.task.dueDate.isNotBlank()) {
                     Spacer(Modifier.width(12.dp))
-                    Text(Today.pretty(item.task.dueDate), fontSize = 12.sp, color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    val whenText = Today.pretty(item.task.dueDate) +
+                        (if (item.task.dueTime.isNotBlank()) " - " + item.task.dueTime else "")
+                    Text(whenText, fontSize = 12.sp, color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                Spacer(Modifier.width(12.dp))
+                Text(item.task.priority, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -99,6 +104,8 @@ fun TaskFormScreen(vm: AppViewModel, id: Long, preClientId: Long, templateId: Lo
     var entity by remember { mutableStateOf(existing?.entity ?: tpl?.entity ?: "") }
     var startDate by remember { mutableStateOf(existing?.startDate ?: Today.value()) }
     var dueDate by remember { mutableStateOf(existing?.dueDate ?: "") }
+    var dueTime by remember { mutableStateOf(existing?.dueTime ?: "") }
+    var remind by remember { mutableStateOf(existing?.let { it.remindAt > 0 } ?: true) }
     var assignee by remember { mutableStateOf(existing?.assignee ?: "") }
     var status by remember { mutableStateOf(existing?.status ?: STATUS_NEW) }
     var priority by remember { mutableStateOf(existing?.priority ?: PRIO_NORMAL) }
@@ -107,12 +114,13 @@ fun TaskFormScreen(vm: AppViewModel, id: Long, preClientId: Long, templateId: Lo
     var titleErr by remember { mutableStateOf(false) }
     var clientErr by remember { mutableStateOf(false) }
     val companies = remember(clientId) { if (clientId > 0) repo.companies(clientId) else emptyList() }
+    val ctx = LocalContext.current
 
-    Screen(title = if (id > 0) "تعديل تاسك" else "تاسك جديد", onBack = { vm.back() }) { pad ->
+    Screen(title = if (id > 0) "تعديل مهمة" else "مهمة جديد", onBack = { vm.back() }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
             if (clients.isEmpty()) {
                 SectionCard("محتاج عميل الأول") {
-                    Text("التاسك لازم يكون لعميل. أضف عميل وبعدها ارجع.", fontSize = 13.sp)
+                    Text("المهمة لازم يكون لعميل. أضف عميل وبعدها ارجع.", fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { vm.go(Scr.ClientForm(0)) }) { Text("إضافة عميل") }
                 }
@@ -127,7 +135,7 @@ fun TaskFormScreen(vm: AppViewModel, id: Long, preClientId: Long, templateId: Lo
                 )
                 if (clientErr) Text("اختر العميل", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                 Spacer(Modifier.height(8.dp))
-                TField("اسم التاسك *", title, { title = it; titleErr = false }, supporting = if (titleErr) "اسم التاسك مطلوب" else null)
+                TField("اسم المهمة *", title, { title = it; titleErr = false }, supporting = if (titleErr) "اسم المهمة مطلوب" else null)
                 Spacer(Modifier.height(8.dp))
                 if (companies.isNotEmpty()) {
                     DropdownField(
@@ -146,11 +154,23 @@ fun TaskFormScreen(vm: AppViewModel, id: Long, preClientId: Long, templateId: Lo
                 Spacer(Modifier.height(8.dp))
                 DateField("الموعد النهائي", dueDate, { dueDate = it })
                 Spacer(Modifier.height(8.dp))
+                TimeField("وقت الموعد", dueTime, { dueTime = it })
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = remind, onCheckedChange = { remind = it })
+                    Spacer(Modifier.width(8.dp))
+                    Text("منبه على الموعد", fontSize = 13.sp)
+                }
+                if (remind) {
+                    Spacer(Modifier.height(4.dp))
+                    ReminderPermissionNote(ctx)
+                }
+                Spacer(Modifier.height(8.dp))
                 TField("المسؤول عن التنفيذ", assignee, { assignee = it })
                 Spacer(Modifier.height(8.dp))
                 DropdownField("الحالة", TASK_STATUSES, status, { status = it })
                 Spacer(Modifier.height(8.dp))
-                DropdownField("الأولوية", PRIORITIES, priority, { priority = it })
+                PriorityPicker(priority, { priority = it })
                 Spacer(Modifier.height(8.dp))
                 TField("وصف المهمة", description, { description = it }, singleLine = false, minLines = 3)
                 Spacer(Modifier.height(8.dp))
@@ -165,25 +185,37 @@ fun TaskFormScreen(vm: AppViewModel, id: Long, preClientId: Long, templateId: Lo
                             vm.bump()
                             if (newId > 0) vm.back() else vm.back()
                         } else {
+                            val at = if (remind && dueDate.isNotBlank()) Today.epoch(dueDate, dueTime) else 0L
                             val newId = repo.saveTask(
                                 Task(
                                     id = existing?.id ?: 0, clientId = clientId,
                                     companyId = if (companyId == 0L) null else companyId,
                                     title = title.trim(), type = type, entity = entity,
-                                    startDate = startDate, dueDate = dueDate, assignee = assignee,
-                                    status = status, priority = priority, description = description,
-                                    notes = notes, createdAt = existing?.createdAt ?: 0
+                                    startDate = startDate, dueDate = dueDate, dueTime = dueTime,
+                                    assignee = assignee, status = status, priority = priority,
+                                    description = description, notes = notes,
+                                    createdAt = existing?.createdAt ?: 0, remindAt = at
                                 )
                             )
+                            if (at > System.currentTimeMillis()) {
+                                val clientName = clients.firstOrNull { it.id == clientId }?.name ?: ""
+                                Reminders.schedule(
+                                    ctx, ReminderLogic.KIND_TASK, newId,
+                                    ReminderLogic.taskTitleLine(),
+                                    ReminderLogic.taskBody(title.trim(), clientName), at
+                                )
+                            } else {
+                                Reminders.cancel(ctx, ReminderLogic.KIND_TASK, newId)
+                            }
                             vm.bump()
                             if (id == 0L) { vm.back(); vm.go(Scr.TaskDetail(newId)) } else vm.back()
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (id > 0) "حفظ التعديلات" else "إنشاء التاسك") }
+                ) { Text(if (id > 0) "حفظ التعديلات" else "إنشاء المهمة") }
                 if (templateId > 0 && id == 0L) {
                     Spacer(Modifier.height(6.dp))
-                    Text("هيتم نسخ خطوات القالب (${repo.templateSteps(templateId).size} خطوة) جوه التاسك.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("هيتم نسخ خطوات القالب (${repo.templateSteps(templateId).size} خطوة) جوه المهمة.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -194,6 +226,7 @@ fun TaskFormScreen(vm: AppViewModel, id: Long, preClientId: Long, templateId: Lo
 @Composable
 fun TaskDetailScreen(vm: AppViewModel, id: Long) {
     val repo = vm.repo
+    val ctx = LocalContext.current
     val item = remember(vm.tick, id) { repo.taskItem(id) }
     val steps = remember(vm.tick, id) { repo.steps(id) }
     val expenses = remember(vm.tick, id) { repo.expensesOfTask(id) }
@@ -204,7 +237,7 @@ fun TaskDetailScreen(vm: AppViewModel, id: Long) {
     var confirmDelete by remember { mutableStateOf(false) }
 
     if (item == null) {
-        Screen(title = "تاسك", onBack = { vm.back() }) { pad -> EmptyState("التاسك مش موجود", Modifier.padding(pad)) }
+        Screen(title = "مهمة", onBack = { vm.back() }) { pad -> EmptyState("المهمة مش موجود", Modifier.padding(pad)) }
         return
     }
     val t = item.task
@@ -224,7 +257,7 @@ fun TaskDetailScreen(vm: AppViewModel, id: Long) {
         }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
-            SectionCard("بيانات التاسك") {
+            SectionCard("بيانات المهمة") {
                 InfoRow("العميل", item.clientName)
                 InfoRow("الشركة", item.companyName)
                 InfoRow("الجهة", t.entity)
@@ -319,7 +352,7 @@ fun TaskDetailScreen(vm: AppViewModel, id: Long) {
             }
             Spacer(Modifier.height(10.dp))
             OutlinedButton(onClick = { showTemplate = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("اعمل قالب من التاسك ده")
+                Text("اعمل قالب من المهمة ده")
             }
             Spacer(Modifier.height(80.dp))
         }
@@ -342,10 +375,13 @@ fun TaskDetailScreen(vm: AppViewModel, id: Long) {
     }
     if (confirmDelete) {
         ConfirmDialog(
-            title = "حذف التاسك",
-            text = "هيتحذف التاسك وكل خطواته ومصروفاته.",
+            title = "حذف المهمة",
+            text = "هيتحذف المهمة وكل خطواته ومصروفاته.",
             confirmLabel = "حذف",
-            onConfirm = { repo.deleteTask(t.id); vm.bump(); vm.back() },
+            onConfirm = {
+                Reminders.cancel(ctx, ReminderLogic.KIND_TASK, t.id)
+                repo.deleteTask(t.id); vm.bump(); vm.back()
+            },
             onDismiss = { confirmDelete = false }
         )
     }

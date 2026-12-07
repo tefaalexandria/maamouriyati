@@ -51,7 +51,7 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
     var requiredDocs by remember { mutableStateOf(existing?.requiredDocs ?: "") }
     var submittedDocs by remember { mutableStateOf(existing?.submittedDocs ?: "") }
     var notes by remember { mutableStateOf(existing?.notes ?: "") }
-    var remind by remember { mutableStateOf((existing?.id ?: 0L) > 0 && repo.step(stepId)?.let { it.date.isNotBlank() } == true) }
+    var remind by remember { mutableStateOf(if (existing == null) true else existing.remindAt > 0) }
     var savedId by remember { mutableStateOf(stepId) }
     var err by remember { mutableStateOf(false) }
     var showDone by remember { mutableStateOf(false) }
@@ -101,10 +101,14 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
         if (remind && date.isNotBlank()) {
             val at = Today.epoch(date, time)
             repo.setRemindAt(newId, at)
-            Reminders.schedule(ctx, newId, title, at)
+            Reminders.schedule(
+                ctx, ReminderLogic.KIND_STEP, newId,
+                ReminderLogic.stepTitleLine(),
+                ReminderLogic.stepBody(task?.title ?: "", title), at
+            )
         } else {
             repo.setRemindAt(newId, 0)
-            Reminders.cancel(ctx, newId)
+            Reminders.cancel(ctx, ReminderLogic.KIND_STEP, newId)
         }
         vm.bump()
     }
@@ -118,7 +122,7 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
                     Icon(Icons.Default.Add, contentDescription = "نسخ")
                 }
                 IconButton(onClick = {
-                    Reminders.cancel(ctx, savedId)
+                    Reminders.cancel(ctx, ReminderLogic.KIND_STEP, savedId)
                     repo.deleteStep(savedId); vm.bump(); vm.back()
                 }) { Icon(Icons.Default.Delete, contentDescription = "حذف") }
             }
@@ -126,7 +130,7 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
             if (task != null) {
-                Text("التاسك: ${task.title}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("المهمة: ${task.title}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
             }
             TField("عنوان الخطوة *", title, { title = it; err = false }, supporting = if (err) "عنوان الخطوة مطلوب" else null)
@@ -141,6 +145,10 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
                 Switch(checked = remind, onCheckedChange = { remind = it })
                 Spacer(Modifier.width(8.dp))
                 Text("منبه على الموعد", fontSize = 13.sp)
+            }
+            if (remind) {
+                Spacer(Modifier.height(4.dp))
+                ReminderPermissionNote(ctx)
             }
             Spacer(Modifier.height(8.dp))
             TField("عنوان المكان", place, { place = it })
@@ -185,7 +193,7 @@ fun StepDetailScreen(vm: AppViewModel, stepId: Long, taskIdArg: Long) {
                 Spacer(Modifier.height(12.dp))
                 SectionCard("حالة الخطوة: ${current.status}") {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Button(onClick = { repo.setStepStatus(savedId, STEP_DONE); Reminders.cancel(ctx, savedId); vm.bump() }) { Text("تم التنفيذ") }
+                        Button(onClick = { repo.setStepStatus(savedId, STEP_DONE); Reminders.cancel(ctx, ReminderLogic.KIND_STEP, savedId); repo.setRemindAt(savedId, 0); vm.bump() }) { Text("تم التنفيذ") }
                         OutlinedButton(onClick = { showSkip = true }) { Text("تخطي") }
                         OutlinedButton(onClick = { repo.setStepStatus(savedId, STEP_PENDING); vm.bump() }) { Text("إرجاع لمتبقية") }
                     }
@@ -417,14 +425,14 @@ fun TemplateDetailScreen(vm: AppViewModel, id: Long) {
                 OutlinedButton(onClick = { showAddStep = true }, modifier = Modifier.fillMaxWidth()) { Text("+ إضافة خطوة") }
             }
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { showUse = true }, modifier = Modifier.fillMaxWidth()) { Text("استخدم القالب في تاسك جديد") }
+            Button(onClick = { showUse = true }, modifier = Modifier.fillMaxWidth()) { Text("استخدم القالب في مهمة جديد") }
             Spacer(Modifier.height(24.dp))
         }
     }
     if (showDelete) {
         ConfirmDialog(
             "حذف القالب",
-            "هيتشال من المكتبة ومش هيظهر تاني. التاسكات اللي اتعملت منه قبل كده مش بتتأثر.",
+            "هيتشال من المكتبة ومش هيظهر تاني. المهام اللي اتعملت منه قبل كده مش بتتأثر.",
             "احذف القالب",
             { repo.deleteTemplate(tpl.id); vm.bump(); vm.back() }
         ) { showDelete = false }
@@ -498,7 +506,7 @@ fun SearchScreen(vm: AppViewModel) {
     val hits = remember(q, vm.tick) { if (q.length < 2) emptyList() else repo.search(q) }
     Screen(title = "بحث", onBack = { vm.back() }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).padding(12.dp)) {
-            TField("اكتب اسم عميل أو شركة أو تاسك", q, { q = it })
+            TField("اكتب اسم عميل أو شركة أو مهمة", q, { q = it })
             Spacer(Modifier.height(10.dp))
             if (q.length < 2) {
                 EmptyState("اكتب حرفين على الأقل")
@@ -511,7 +519,7 @@ fun SearchScreen(vm: AppViewModel) {
                             Modifier.fillMaxWidth().clickable {
                                 when (h.kind) {
                                     "عميل" -> vm.go(Scr.ClientDetail(h.id))
-                                    "تاسك" -> vm.go(Scr.TaskDetail(h.id))
+                                    "مهمة" -> vm.go(Scr.TaskDetail(h.id))
                                     else -> vm.go(Scr.Search)
                                 }
                             },
@@ -614,7 +622,7 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                 Text("النسخة ملف zip واحد فيه البيانات كلها + صور المرفقات، وبتترجع على أي تليفون.", fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "جواها: العملاء، الشركات، التاسكات، الخطوات، الإجراءات المنفذة والمتبقية، المصروفات، المبالغ المحصلة، القوالب، والصور.",
+                    "جواها: العملاء، الشركات، المهام، الخطوات، الإجراءات المنفذة والمتبقية، المصروفات، المبالغ المحصلة، القوالب، والصور.",
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -655,7 +663,7 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
             }
             Spacer(Modifier.height(10.dp))
             SectionCard("تصدير Excel") {
-                Text("ملف Excel واحد (.xlsx) فيه شيت لكل جدول: العملاء، الشركات، التاسكات، الخطوات، إجراءات الخطوات، المصروفات، القوالب.", fontSize = 12.sp)
+                Text("ملف Excel واحد (.xlsx) فيه شيت لكل جدول: العملاء، الشركات، المهام، الخطوات، إجراءات الخطوات، المصروفات، القوالب.", fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "المبالغ أرقام حقيقية بالجنيه، والتواريخ تواريخ حقيقية، والعناوين عربية من اليمين للشمال. التصدير للقراءة بس — مفيش استيراد من Excel.",
@@ -698,7 +706,7 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
             SectionCard("إحصائيات") {
                 InfoRow("العملاء", stats.clients.toString())
                 InfoRow("الشركات", stats.companies.toString())
-                InfoRow("التاسكات", stats.totalTasks.toString())
+                InfoRow("المهام", stats.totalTasks.toString())
                 InfoRow("خطوات متبقية", stats.pendingSteps.toString())
                 InfoRow("إجمالي المصروفات", money(stats.totalExpensesPiastres))
             }
@@ -745,7 +753,7 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
             onDismissRequest = { confirmImport = false; pendingUri = null },
             title = { Text("استرجاع نسخة احتياطية") },
             text = {
-                Text("هيتم مسح كل البيانات الموجودة حالياً (العملاء والتاسكات والخطوات والمصروفات) واستبدالها بمحتوى الملف. الخطوة دي مش بترجع. متأكد؟")
+                Text("هيتم مسح كل البيانات الموجودة حالياً (العملاء والمهام والخطوات والمصروفات) واستبدالها بمحتوى الملف. الخطوة دي مش بترجع. متأكد؟")
             },
             confirmButton = {
                 TextButton(onClick = {

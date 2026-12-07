@@ -33,7 +33,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.maamouriyati.app.data.PRIORITIES
 import com.maamouriyati.app.data.Today
+import com.maamouriyati.app.notify.Reminders
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -345,5 +347,45 @@ fun ContactPickerButton(onPicked: (name: String, phone: String) -> Unit) {
         if (granted) launchPicker() else permission.launch(Manifest.permission.READ_CONTACTS)
     }) {
         Icon(Icons.Default.Person, contentDescription = "اختيار من جهات الاتصال")
+    }
+}
+
+/** الأولوية بثلاث درجات مكتوبة بكلام واضح: عادية / مهم / مهم جدًا. */
+@Composable
+fun PriorityPicker(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        Text("الأولوية", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PRIORITIES.forEach { p ->
+                FilterChip(
+                    selected = p == value,
+                    onClick = { onChange(p) },
+                    label = { Text(p, fontSize = 13.sp) }
+                )
+            }
+        }
+    }
+}
+
+/** تحذير واضح لو الإشعارات أو المنبه الدقيق مش مسموحين. */
+@Composable
+fun ReminderPermissionNote(ctx: android.content.Context, modifier: Modifier = Modifier) {
+    if (!Reminders.canNotify(ctx)) {
+        Column(modifier.fillMaxWidth()) {
+            Text(
+                "الإشعارات مقفولة للتطبيق، فالتنبيه مش هيظهر. افتح الإعدادات وفعّل الإشعارات.",
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.error
+            )
+            TextButton(onClick = { Reminders.openNotificationSettings(ctx) }) { Text("فتح إعدادات الإشعارات") }
+        }
+    } else if (!Reminders.canExact(ctx)) {
+        Column(modifier.fillMaxWidth()) {
+            Text(
+                "السماح بالمنبه الدقيق مش مفعّل، فالتنبيه ممكن يتأخر شوية.",
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(onClick = { Reminders.openExactAlarmSettings(ctx) }) { Text("السماح بالتنبيه الدقيق") }
+        }
     }
 }

@@ -89,7 +89,7 @@ class Repo(context: Context) {
         }
     }
 
-    /** حذف ناعم للعميل — التاسكات والبيانات المرتبطة تبقى في القاعدة. */
+    /** حذف ناعم للعميل — المهام والبيانات المرتبطة تبقى في القاعدة. */
     fun softDeleteClient(id: Long) {
         db.update("clients", ContentValues().apply { put("deleted_at", System.currentTimeMillis()) }, "id=?", arrayOf(id.toString()))
     }
@@ -149,8 +149,10 @@ class Repo(context: Context) {
     private fun mapTask(c: Cursor) = Task(
         id = c.l("id"), clientId = c.l("client_id"), companyId = c.nl("company_id"), title = c.s("title"),
         type = c.s("type"), entity = c.s("entity"), startDate = c.s("start_date"), dueDate = c.s("due_date"),
+        dueTime = c.s("due_time"),
         assignee = c.s("assignee"), status = c.s("status"), priority = c.s("priority"),
-        description = c.s("description"), notes = c.s("notes"), createdAt = c.l("created_at")
+        description = c.s("description"), notes = c.s("notes"), createdAt = c.l("created_at"),
+        remindAt = c.l("remind_at")
     )
 
     private val TASK_SELECT = """
@@ -206,6 +208,8 @@ class Repo(context: Context) {
         cv.put("entity", t.entity)
         cv.put("start_date", t.startDate)
         cv.put("due_date", t.dueDate)
+        cv.put("due_time", t.dueTime)
+        cv.put("remind_at", t.remindAt)
         cv.put("assignee", t.assignee)
         cv.put("status", t.status)
         cv.put("priority", t.priority)
@@ -232,7 +236,7 @@ class Repo(context: Context) {
         lat = c.s("lat"), lng = c.s("lng"), mapsUrl = c.s("maps_url"), employeeName = c.s("employee_name"),
         employeePhone = c.s("employee_phone"), requiredDocs = c.s("required_docs"),
         submittedDocs = c.s("submitted_docs"), notes = c.s("notes"), sortOrder = c.i("sort_order"),
-        skipReason = c.s("skip_reason")
+        skipReason = c.s("skip_reason"), remindAt = c.l("remind_at")
     )
 
     fun steps(taskId: Long): List<Step> =
@@ -307,7 +311,27 @@ class Repo(context: Context) {
     }
 
     fun reminderRows(): List<Pair<Long, Long>> =
-        q("SELECT id, remind_at FROM steps WHERE remind_at>0 AND status='متبقية'", null) { it.l("id") to it.l("remind_at") }
+        q("SELECT id, remind_at FROM steps WHERE remind_at>0 AND status=?", arrayOf(STEP_PENDING)) { it.l("id") to it.l("remind_at") }
+
+    fun setTaskRemindAt(taskId: Long, millis: Long) {
+        db.update("tasks", ContentValues().apply { put("remind_at", millis) }, "id=?", arrayOf(taskId.toString()))
+    }
+
+    /** كل التنبيهات المستقبلية للمهام اللي لسه مخلّصة — لإعادة الجدولة بعد ريستارت الجهاز. */
+    fun taskReminders(): List<TaskReminder> =
+        q(
+            "SELECT t.id, t.remind_at, t.title, IFNULL(c.name,'') AS client_name FROM tasks t " +
+                "LEFT JOIN clients c ON c.id=t.client_id WHERE t.remind_at>0 AND IFNULL(t.status,'') NOT IN (?,?)",
+            arrayOf(STATUS_DONE, STATUS_CANCELED)
+        ) { TaskReminder(it.l("id"), it.l("remind_at"), it.s("title"), it.s("client_name")) }
+
+    /** كل تنبيهات الخطوات اللي لسه متبقية، مع اسم المهمة بتاعتها. */
+    fun stepReminders(): List<StepReminder> =
+        q(
+            "SELECT s.id, s.remind_at, s.title, IFNULL(t.title,'') AS task_title FROM steps s " +
+                "LEFT JOIN tasks t ON t.id=s.task_id WHERE s.remind_at>0 AND IFNULL(s.status,'')=?",
+            arrayOf(STEP_PENDING)
+        ) { StepReminder(it.l("id"), it.l("remind_at"), it.s("title"), it.s("task_title")) }
 
     // ---------- step actions ----------
     private fun mapAction(c: Cursor) = StepAction(
@@ -315,7 +339,7 @@ class Repo(context: Context) {
         date = c.s("date"), notes = c.s("notes"), done = c.b("done")
     )
 
-    /** كل الخطوات في كل التاسكات — للتصدير. */
+    /** كل الخطوات في كل المهام — للتصدير. */
     fun allSteps(): List<Step> =
         q("SELECT * FROM steps ORDER BY task_id, sort_order, id", null) { mapStep(it) }
 
@@ -578,7 +602,7 @@ class Repo(context: Context) {
         db.delete("template_steps", "id=?", arrayOf(id.toString()))
     }
 
-    /** نسخة snapshot: خطوات القالب تتنسخ جوه خطوات التاسك، فتعديل القالب لا يغيّر تاسكات شغالة. */
+    /** نسخة snapshot: خطوات القالب تتنسخ جوه خطوات المهمة، فتعديل القالب لا يغيّر مهام شغالة. */
     fun createTaskFromTemplate(templateId: Long, clientId: Long, title: String, dueDate: String): Long {
         val tpl = template(templateId) ?: return 0
         db.beginTransaction()
@@ -605,7 +629,7 @@ class Repo(context: Context) {
         }
     }
 
-    /** يعمل قالب جديد من تاسك موجود (نسخة من خطواته الحالية). */
+    /** يعمل قالب جديد من مهمة موجود (نسخة من خطواته الحالية). */
     fun saveTaskAsTemplate(taskId: Long, name: String, category: String): Long {
         val t = task(taskId) ?: return 0
         db.beginTransaction()
@@ -662,7 +686,7 @@ class Repo(context: Context) {
             hits.add(SearchHit("شركة", it.l("id"), it.s("name"), it.s("crn")))
         }
         q("SELECT * FROM tasks WHERE title LIKE ? OR entity LIKE ? OR type LIKE ? LIMIT 20", arrayOf(t, t, t)) {
-            hits.add(SearchHit("تاسك", it.l("id"), it.s("title"), it.s("entity")))
+            hits.add(SearchHit("مهمة", it.l("id"), it.s("title"), it.s("entity")))
         }
         return hits
     }

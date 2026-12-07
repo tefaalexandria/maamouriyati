@@ -106,7 +106,7 @@ fun BottomNav(vm: AppViewModel, selected: Int) {
             selected = selected == 1,
             onClick = { vm.top(); vm.go(Scr.Tasks) },
             icon = { Icon(Icons.Default.List, contentDescription = null, modifier = Modifier.size(22.dp)) },
-            label = { Text("التاسكات", fontSize = 11.sp) }
+            label = { Text("المهام", fontSize = 11.sp) }
         )
         NavigationBarItem(
             selected = selected == 2,

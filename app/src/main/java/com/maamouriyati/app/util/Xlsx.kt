@@ -1,5 +1,6 @@
 package com.maamouriyati.app.util
 
+import com.maamouriyati.app.data.I18n
 import android.content.Context
 import com.maamouriyati.app.data.*
 import java.io.BufferedOutputStream
@@ -219,8 +220,8 @@ object Xlsx {
 
         sheets.add(
             XSheet(
-                "العملاء",
-                listOf("رقم", "الاسم", "الهاتف", "الرقم القومي", "العنوان", "البريد", "النوع", "ملاحظات", "إجمالي المصروفات (ج.م)", "إجمالي المحصل (ج.م)"),
+                I18n.t("العملاء"),
+                listOf(I18n.t("رقم"), I18n.t("الاسم"), I18n.t("الهاتف"), I18n.t("الرقم القومي"), I18n.t("العنوان"), I18n.t("البريد"), I18n.t("النوع"), I18n.t("ملاحظات"), I18n.t("إجمالي المصروفات (ج.م)"), I18n.t("إجمالي المحصل (ج.م)")),
                 listOf(6, 28, 16, 18, 32, 24, 12, 30, 20, 20),
                 clients.map { c ->
                     listOf(
@@ -234,13 +235,13 @@ object Xlsx {
 
         sheets.add(
             XSheet(
-                "الشركات",
-                listOf("رقم", "العميل", "اسم الشركة", "الشكل القانوني", "النشاط", "السجل التجاري", "الرقم الضريبي", "العنوان", "تاريخ التأسيس", "التواصل", "ملاحظات", "إجمالي المصروفات (ج.م)"),
+                I18n.t("الشركات"),
+                listOf(I18n.t("رقم"), I18n.t("العميل"), I18n.t("اسم الشركة"), I18n.t("الشكل القانوني"), I18n.t("النشاط"), I18n.t("السجل التجاري"), I18n.t("الرقم الضريبي"), I18n.t("العنوان"), I18n.t("تاريخ التأسيس"), I18n.t("التواصل"), I18n.t("ملاحظات"), I18n.t("إجمالي المصروفات (ج.م)")),
                 listOf(6, 24, 28, 20, 24, 16, 16, 30, 14, 20, 28, 20),
                 companies.map { co ->
                     listOf(
                         XNum(co.id.toDouble()), XText(clientName[co.clientId] ?: ""), XText(co.name),
-                        XText(co.legalForm), XText(co.activity), XText(co.crn), XText(co.taxNo),
+                        XText(I18n.td(co.legalForm)), XText(co.activity), XText(co.crn), XText(co.taxNo),
                         XText(co.address), dateCell(co.foundedAt), XText(co.contact), XText(co.notes),
                         XMoney(repo.companyTotal(co.id))
                     )
@@ -250,15 +251,15 @@ object Xlsx {
 
         sheets.add(
             XSheet(
-                "المهام",
-                listOf("رقم", "اسم المهمة", "العميل", "الشركة", "النوع", "الجهة", "تاريخ البداية", "الموعد النهائي", "المسؤول", "الحالة", "الأولوية", "الوصف", "ملاحظات", "إجمالي المصروفات (ج.م)", "المحصل (ج.م)"),
+                I18n.t("المهام"),
+                listOf(I18n.t("رقم"), I18n.t("اسم المهمة"), I18n.t("العميل"), I18n.t("الشركة"), I18n.t("النوع"), I18n.t("الجهة"), I18n.t("تاريخ البداية"), I18n.t("الموعد النهائي"), I18n.t("المسؤول"), I18n.t("الحالة"), I18n.t("الأولوية"), I18n.t("الوصف"), I18n.t("ملاحظات"), I18n.t("إجمالي المصروفات (ج.م)"), I18n.t("المحصل (ج.م)")),
                 listOf(6, 32, 24, 24, 22, 26, 14, 14, 18, 18, 12, 34, 28, 20, 16),
                 tasks.map { t ->
                     listOf(
                         XNum(t.id.toDouble()), XText(t.title), XText(clientName[t.clientId] ?: ""),
                         XText(t.companyId?.let { companyName[it] } ?: ""), XText(t.type), XText(t.entity),
-                        dateCell(t.startDate), dateCell(t.dueDate), XText(t.assignee), XText(t.status),
-                        XText(t.priority), XText(t.description), XText(t.notes),
+                        dateCell(t.startDate), dateCell(t.dueDate), XText(t.assignee), XText(I18n.td(t.status)),
+                        XText(I18n.td(t.priority)), XText(t.description), XText(t.notes),
                         XMoney(repo.taskTotal(t.id)), XMoney(repo.taskCollected(t.id))
                     )
                 }
@@ -267,14 +268,14 @@ object Xlsx {
 
         sheets.add(
             XSheet(
-                "الخطوات",
-                listOf("رقم", "المهمة", "الترتيب", "عنوان الخطوة", "الوصف", "التاريخ", "الوقت", "الحالة", "المكان", "رابط الخرائط", "الموظف", "تليفون الموظف", "المستندات المطلوبة", "المستندات المقدمة", "ملاحظات", "سبب التخطي", "مصروفات الخطوة (ج.م)"),
+                I18n.t("الخطوات"),
+                listOf(I18n.t("رقم"), I18n.t("المهمة"), I18n.t("الترتيب"), I18n.t("عنوان الخطوة"), I18n.t("الوصف"), I18n.t("التاريخ"), I18n.t("الوقت"), I18n.t("الحالة"), I18n.t("المكان"), I18n.t("رابط الخرائط"), I18n.t("الموظف"), I18n.t("تليفون الموظف"), I18n.t("المستندات المطلوبة"), I18n.t("المستندات المقدمة"), I18n.t("ملاحظات"), I18n.t("سبب التخطي"), I18n.t("مصروفات الخطوة (ج.م)")),
                 listOf(6, 30, 8, 30, 32, 14, 10, 12, 26, 30, 20, 16, 30, 30, 26, 20, 20),
                 steps.map { s ->
                     listOf(
                         XNum(s.id.toDouble()), XText(taskTitle[s.taskId] ?: ""), XNum((s.sortOrder).toDouble()),
                         XText(s.title), XText(s.description), dateCell(s.date), XText(s.time),
-                        XText(s.status), XText(s.placeName), XText(s.mapsUrl), XText(s.employeeName),
+                        XText(I18n.td(s.status)), XText(s.placeName), XText(s.mapsUrl), XText(s.employeeName),
                         XText(s.employeePhone), XText(s.requiredDocs), XText(s.submittedDocs),
                         XText(s.notes), XText(s.skipReason), XMoney(repo.stepTotal(s.id))
                     )
@@ -284,8 +285,8 @@ object Xlsx {
 
         sheets.add(
             XSheet(
-                "إجراءات الخطوات",
-                listOf("رقم", "المهمة", "الخطوة", "النوع", "العنوان", "التاريخ", "ملاحظات", "منفذ؟"),
+                I18n.t("إجراءات الخطوات"),
+                listOf(I18n.t("رقم"), I18n.t("المهمة"), I18n.t("الخطوة"), I18n.t("النوع"), I18n.t("العنوان"), I18n.t("التاريخ"), I18n.t("ملاحظات"), I18n.t("منفذ؟")),
                 listOf(6, 28, 28, 12, 30, 14, 30, 10),
                 actions.map { a ->
                     val stepTaskId = stepTask[a.stepId]
@@ -293,9 +294,9 @@ object Xlsx {
                         XNum(a.id.toDouble()),
                         XText(stepTaskId?.let { taskTitle[it] } ?: ""),
                         XText(stepTitle[a.stepId] ?: ""),
-                        XText(if (a.kind == ACTION_DONE) "منفذ" else "متبقي"),
+                        XText(if (a.kind == ACTION_DONE) I18n.t("منفذ") else I18n.t("متبقي")),
                         XText(a.title), dateCell(a.date), XText(a.notes),
-                        XText(if (a.done) "نعم" else "لا")
+                        XText(if (a.done) I18n.t("نعم") else I18n.t("لا"))
                     )
                 }
             )
@@ -303,15 +304,15 @@ object Xlsx {
 
         sheets.add(
             XSheet(
-                "المصروفات",
-                listOf("رقم", "المهمة", "الخطوة", "اسم المصروف", "التصنيف", "المبلغ (ج.م)", "التاريخ", "طريقة الدفع", "اللي دفع", "مدفوع؟", "ملاحظات"),
+                I18n.t("المصروفات"),
+                listOf(I18n.t("رقم"), I18n.t("المهمة"), I18n.t("الخطوة"), I18n.t("اسم المصروف"), I18n.t("التصنيف"), I18n.t("المبلغ (ج.م)"), I18n.t("التاريخ"), I18n.t("طريقة الدفع"), I18n.t("اللي دفع"), I18n.t("مدفوع؟"), I18n.t("ملاحظات")),
                 listOf(6, 28, 28, 26, 18, 16, 14, 16, 18, 10, 28),
                 expenses.map { e ->
                     listOf(
                         XNum(e.id.toDouble()), XText(taskTitle[e.taskId] ?: ""),
-                        XText(e.stepId?.let { stepTitle[it] } ?: ""), XText(e.name), XText(e.category),
+                        XText(e.stepId?.let { stepTitle[it] } ?: ""), XText(e.name), XText(I18n.td(e.category)),
                         XMoney(e.amountPiastres), dateCell(e.date), XText(e.method), XText(e.payer),
-                        XText(if (e.paid) "نعم" else "لا"), XText(e.notes)
+                        XText(if (e.paid) I18n.t("نعم") else I18n.t("لا")), XText(e.notes)
                     )
                 }
             )
@@ -319,12 +320,12 @@ object Xlsx {
 
         sheets.add(
             XSheet(
-                "القوالب",
-                listOf("رقم", "الشعبة/الإدارة", "اسم المأمورية", "نوع التنفيذ", "الجهة", "ملاحظات", "عدد الخطوات"),
+                I18n.t("القوالب"),
+                listOf(I18n.t("رقم"), I18n.t("الشعبة/الإدارة"), I18n.t("اسم المأمورية"), I18n.t("نوع التنفيذ"), I18n.t("الجهة"), I18n.t("ملاحظات"), I18n.t("عدد الخطوات")),
                 listOf(6, 24, 32, 14, 26, 40, 12),
                 templates.map { t ->
                     listOf(
-                        XNum(t.id.toDouble()), XText(deptNames[t.departmentId] ?: t.category), XText(t.name), XText(modeLabel(t.mode)),
+                        XNum(t.id.toDouble()), XText(deptNames[t.departmentId] ?: t.category), XText(t.name), XText(I18n.td(modeLabel(t.mode))),
                         XText(t.entity), XText(t.notes), XNum(repo.templateSteps(t.id).size.toDouble())
                     )
                 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- شعار مأمورياتي (A/T + الشرطات) كطبقة أمامية للأيقونة التكيفية. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#3F79DA" android:pathData="M26.262,73.300 L44.816,34.700 L81.738,34.700 L81.738,41.146 L48.269,41.146 L48.269,43.215 L32.796,73.300 Z" />
+    <path android:fillColor="#3F79DA" android:pathData="M54.431,41.146 L70.828,72.837 L63.554,72.837 L48.269,43.215 L48.269,41.146 Z" />
+    <path android:fillColor="#C62B29" android:pathData="M69.533,41.146 L76.745,41.146 L76.745,73.300 L73.700,73.300 L69.533,66.584 Z" />
+    <path android:fillColor="#C62B29" android:pathData="M39.019,62.399 L44.345,62.399 L44.345,73.300 L39.019,73.300 Z" />
+    <path android:fillColor="#F0B01C" android:pathData="M45.084,55.220 L50.411,55.220 L50.411,73.300 L45.084,73.300 Z" />
+    <path android:fillColor="#2F8F4D" android:pathData="M51.150,60.315 L56.476,60.315 L56.476,73.300 L51.150,73.300 Z" />
+</vector>

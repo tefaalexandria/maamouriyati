@@ -1,5 +1,6 @@
 package com.maamouriyati.app.ui
 
+import com.maamouriyati.app.data.I18n
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -90,40 +91,40 @@ object Links {
         try {
             ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(ctx, "مفيش تطبيق على الجهاز يفتح النوع ده", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("مفيش تطبيق على الجهاز يفتح النوع ده"), Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            Toast.makeText(ctx, "مش قادر أفتح ده", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("مش قادر أفتح ده"), Toast.LENGTH_SHORT).show()
         }
     }
 
     fun openPhone(ctx: Context, raw: String) {
         val uri = telUri(raw)
         if (uri == null) {
-            Toast.makeText(ctx, "الرقم مش صالح للاتصال", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("الرقم مش صالح للاتصال"), Toast.LENGTH_SHORT).show()
             return
         }
         try {
             // ACTION_DIAL بيفتح لوحة الاتصال بالرقم — مش بيتصل لوحده ومحتاجش صلاحية
             ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse(uri)))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(ctx, "مفيش تطبيق تليفون على الجهاز", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("مفيش تطبيق تليفون على الجهاز"), Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            Toast.makeText(ctx, "مش قادر أفتح لوحة الاتصال", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("مش قادر أفتح لوحة الاتصال"), Toast.LENGTH_SHORT).show()
         }
     }
 
     fun openMail(ctx: Context, raw: String) {
         val uri = mailUri(raw)
         if (uri == null) {
-            Toast.makeText(ctx, "الإيميل مش صالح", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("الإيميل مش صالح"), Toast.LENGTH_SHORT).show()
             return
         }
         try {
             ctx.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(uri)))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(ctx, "مفيش تطبيق إيميل على الجهاز", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("مفيش تطبيق إيميل على الجهاز"), Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            Toast.makeText(ctx, "مش قادر أفتح تطبيق الإيميل", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("مش قادر أفتح تطبيق الإيميل"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -132,7 +133,7 @@ object Links {
         if (saved != null) { open(ctx, saved); return }
         val geo = mapUri(query)
         if (geo == null) {
-            Toast.makeText(ctx, "مفيش مكان محدد", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("مفيش مكان محدد"), Toast.LENGTH_SHORT).show()
             return
         }
         try {
@@ -141,14 +142,14 @@ object Links {
             // مفيش تطبيق خرائط: نجرّب جوجل مابس في المتصفح
             open(ctx, "https://maps.google.com/?q=" + Uri.encode(query.trim()))
         } catch (e: Exception) {
-            Toast.makeText(ctx, "مش قادر أفتح الخريطة", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("مش قادر أفتح الخريطة"), Toast.LENGTH_SHORT).show()
         }
     }
 
     fun openAttachment(ctx: Context, path: String, mime: String) {
         val f = File(path)
         if (!f.exists()) {
-            Toast.makeText(ctx, "الملف مش موجود على الجهاز", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("الملف مش موجود على الجهاز"), Toast.LENGTH_SHORT).show()
             return
         }
         try {
@@ -158,9 +159,9 @@ object Links {
             }
             ctx.startActivity(i)
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(ctx, "مفيش تطبيق على الجهاز يفتح الملف ده", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("مفيش تطبيق على الجهاز يفتح الملف ده"), Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            Toast.makeText(ctx, "مش قادر أفتح الملف", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, I18n.t("مش قادر أفتح الملف"), Toast.LENGTH_SHORT).show()
         }
     }
 }

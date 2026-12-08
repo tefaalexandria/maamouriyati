@@ -14,8 +14,8 @@ android {
         applicationId = "com.maamouriyati.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 7
+        versionName = "1.0.6"
         resourceConfigurations += listOf("ar", "en")
     }
 
@@ -79,6 +79,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
+    implementation(platform("com.google.firebase:firebase-bom:33.16.0"))
+    implementation("com.google.firebase:firebase-analytics")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
@@ -87,4 +89,10 @@ dependencies {
     testImplementation("androidx.test.ext:junit-ktx:1.2.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// بلجن Firebase بيتفعّل بس لما ملف الإعدادات يكون موجود في app/.
+// كده البناء بيفضل شغال قبل ما google-services.json يوصل.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

@@ -15,13 +15,17 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.os.Handler
+import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
+import com.maamouriyati.app.data.Updater
 import com.maamouriyati.app.data.Repo
 
 sealed class Scr {
@@ -40,6 +44,7 @@ sealed class Scr {
     data object Expenses : Scr()
     data object Search : Scr()
     data object Settings : Scr()
+    data object About : Scr()
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -48,6 +53,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var tick by mutableStateOf(0)
         private set
+
+    /** آخر tag لو فيه نسخة أحدث من المثبتة، وnull لو مفيش. */
+    var updateTag by mutableStateOf<String?>(null)
+        private set
+    private var updateChecked = false
+
     private val stack = ArrayList<Scr>()
 
     fun bump() {
@@ -67,11 +78,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         stack.clear()
         scr = Scr.Home
     }
+
+    fun dismissUpdate() {
+        updateTag = null
+    }
+
+    /**
+     * فحص صامت للتحديث في الخيط الخلفي عند أول فتح للتطبيق.
+     * لو مفيش شبكة أو الرد مش مفهوم مفيش أي رسالة — الفتح مش بيتعطل.
+     */
+    fun checkForUpdateInBackground() {
+        if (updateChecked) return
+        updateChecked = true
+        if (android.os.Build.FINGERPRINT.contains("robolectric")) return
+        val ctx = getApplication<Application>()
+        Thread {
+            val tag = Updater.latestTag()
+            if (tag != null && Updater.isNewer(tag, Updater.installedVersion(ctx))) {
+                Handler(Looper.getMainLooper()).post { updateTag = tag }
+            }
+        }.apply { isDaemon = true }.start()
+    }
 }
 
 @Composable
 fun AppRoot(vm: AppViewModel) {
     vm.tick
+    LaunchedEffect(Unit) { vm.checkForUpdateInBackground() }
     if (vm.scr !is Scr.Home) {
         BackHandler { vm.back() }
     }
@@ -91,6 +124,11 @@ fun AppRoot(vm: AppViewModel) {
         is Scr.Expenses -> ExpensesScreen(vm)
         is Scr.Search -> SearchScreen(vm)
         is Scr.Settings -> SettingsScreen(vm) { BottomNav(vm, 4) }
+        is Scr.About -> AboutScreen(vm)
+    }
+    val updateTag = vm.updateTag
+    if (updateTag != null) {
+        UpdateDialog(updateTag) { vm.dismissUpdate() }
     }
 }
 

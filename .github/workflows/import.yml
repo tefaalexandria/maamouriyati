@@ -10,7 +10,7 @@ jobs:
       - name: Fetch and commit source
         run: |
           set -e
-          curl -L --fail -o /tmp/src.zip "https://drive.google.com/uc?export=download&id=1OoymCMBJHbN_YQkReYc0XC7jeNNzbYLf"
+          curl -L --fail -o /tmp/src.zip "https://drive.google.com/uc?export=download&id=1T03KffgmF0zVpkyWmyCugzNe-DMr9uMT"
           unzip -tq /tmp/src.zip
           unzip -o /tmp/src.zip -d .
           rm -f /tmp/src.zip

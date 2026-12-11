@@ -19,7 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.rememberCoroutineScope
 import com.maamouriyati.app.data.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun HomeScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
@@ -123,28 +127,34 @@ fun ClientsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
             }
         }
     ) { pad ->
-        if (clients.isEmpty()) {
-            EmptyState(I18n.t("مفيش عملاء لسه. اضغط + لإضافة أول عميل"), Modifier.padding(pad))
-        } else {
-            LazyColumn(
-                Modifier.fillMaxSize().padding(pad),
-                contentPadding = PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(clients) { c ->
-                    Card(
-                        Modifier.fillMaxWidth().clickable { vm.go(Scr.ClientDetail(c.id)) },
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(c.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                            val sub = listOf(c.phone, c.type).filter { it.isNotBlank() }.joinToString(" • ")
-                            if (sub.isNotBlank()) Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(I18n.t("المصروفات: ") + money(repo.clientTotal(c.id)), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+        Column(Modifier.fillMaxSize().padding(pad)) {
+            OutlinedButton(
+                onClick = { vm.go(Scr.ImportClients) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+            ) { Text(I18n.t("استيراد عملاء من Excel")) }
+            if (clients.isEmpty()) {
+                EmptyState(I18n.t("مفيش عملاء لسه. اضغط + لإضافة أول عميل"))
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(clients) { c ->
+                        Card(
+                            Modifier.fillMaxWidth().clickable { vm.go(Scr.ClientDetail(c.id)) },
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(c.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                val sub = listOf(c.phone, c.mandate, c.type).filter { it.isNotBlank() }.joinToString(" • ")
+                                if (sub.isNotBlank()) Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(I18n.t("المصروفات: ") + money(repo.clientTotal(c.id)), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                            }
                         }
                     }
+                    item { Spacer(Modifier.height(70.dp)) }
                 }
-                item { Spacer(Modifier.height(70.dp)) }
             }
         }
     }
@@ -178,6 +188,9 @@ fun ClientDetailScreen(vm: AppViewModel, id: Long) {
                 LinkRow(I18n.t("العنوان"), client.address, Links.mapUri(client.address), I18n.t("فتح عنوان العميل على الخريطة"))
                 LinkRow(I18n.t("الإيميل"), client.email, null, I18n.t("إرسال إيميل للعميل")) { Links.openMail(ctx, client.email) }
                 InfoRow(I18n.t("النوع"), I18n.td(client.type))
+                InfoRow(I18n.t("رقم التسجيل (الرقم الضريبي)"), client.taxNo)
+                InfoRow(I18n.t("المأمورية"), client.mandate)
+                InfoRow(I18n.t("نوع الإقرار"), I18n.td(client.declaration))
                 InfoRow(I18n.t("ملاحظات"), client.notes)
                 InfoRow(I18n.t("إجمالي المصروفات"), money(repo.clientTotal(client.id)))
                 InfoRow(I18n.t("إجمالي المحصل"), money(repo.clientCollected(client.id)))
@@ -188,7 +201,7 @@ fun ClientDetailScreen(vm: AppViewModel, id: Long) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(co.name, fontSize = 14.sp)
-                            Text(listOf(I18n.td(co.legalForm), co.crn).filter { it.isNotBlank() }.joinToString(" • "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(listOf(I18n.td(co.legalForm), co.crn, co.taxNo).filter { it.isNotBlank() }.joinToString(" • "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(money(repo.companyTotal(co.id)), fontSize = 12.sp)
                         IconButton(onClick = { repo.deleteCompany(co.id); vm.bump() }) {
@@ -226,12 +239,73 @@ fun ClientFormScreen(vm: AppViewModel, id: Long) {
     var address by remember { mutableStateOf(existing?.address ?: "") }
     var email by remember { mutableStateOf(existing?.email ?: "") }
     var type by remember { mutableStateOf(existing?.type ?: "") }
+    var mandate by remember { mutableStateOf(existing?.mandate ?: "") }
+    var declaration by remember { mutableStateOf(existing?.declaration ?: "") }
+    var taxNo by remember { mutableStateOf(existing?.taxNo ?: "") }
+    var lookupBusy by remember { mutableStateOf(false) }
+    var lookupNote by remember { mutableStateOf("") }
+    var lookupFailed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var notes by remember { mutableStateOf(existing?.notes ?: "") }
     var err by remember { mutableStateOf(false) }
 
     Screen(title = if (id > 0) I18n.t("تعديل عميل") else I18n.t("عميل جديد"), onBack = { vm.back() }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
             TField(I18n.t("اسم العميل *"), name, { name = it; err = false }, supporting = if (err) I18n.t("اسم العميل مطلوب") else null)
+            Spacer(Modifier.height(8.dp))
+            TField(
+                I18n.t("رقم التسجيل (الرقم الضريبي)"), taxNo,
+                { taxNo = it; lookupNote = "" },
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = {
+                    if (lookupBusy) return@OutlinedButton
+                    val trn = EtaLookup.normalize(taxNo)
+                    if (trn.length < 6) {
+                        lookupNote = I18n.t("اكتب رقم التسجيل الأول")
+                        lookupFailed = true
+                        return@OutlinedButton
+                    }
+                    lookupBusy = true
+                    lookupFailed = false
+                    lookupNote = I18n.t("بيدوّر في المصلحة...")
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) { EtaLookup.query(trn) }
+                        lookupBusy = false
+                        when (result) {
+                            is EtaLookup.Outcome.Found -> {
+                                name = result.name
+                                lookupNote = I18n.t("الحالة: ") + result.status
+                                lookupFailed = false
+                            }
+                            EtaLookup.Outcome.NotFound -> {
+                                lookupNote = I18n.t("رقم غير موجود في المصلحة")
+                                lookupFailed = true
+                            }
+                            EtaLookup.Outcome.NoNetwork -> {
+                                lookupNote = I18n.t("محتاج نت عشان يجيب الاسم")
+                                lookupFailed = true
+                            }
+                            else -> {
+                                lookupNote = I18n.t("الخدمة مش بترد دلوقتي. جرّب تاني أو اكتب البيانات بنفسك.")
+                                lookupFailed = true
+                            }
+                        }
+                    }
+                },
+                enabled = !lookupBusy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(I18n.t("هات الاسم من المصلحة")) }
+            if (lookupNote.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    lookupNote,
+                    fontSize = 12.sp,
+                    color = if (lookupFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                )
+            }
             Spacer(Modifier.height(8.dp))
             TField(
                 I18n.t("رقم الهاتف"), phone, { phone = it },
@@ -252,6 +326,10 @@ fun ClientFormScreen(vm: AppViewModel, id: Long) {
             Spacer(Modifier.height(8.dp))
             DropdownField(I18n.t("نوع العميل"), CLIENT_TYPES, type, { type = it })
             Spacer(Modifier.height(8.dp))
+            TField(I18n.t("المأمورية"), mandate, { mandate = it })
+            Spacer(Modifier.height(8.dp))
+            DropdownField(I18n.t("نوع الإقرار"), DECLARATION_TYPES, declaration, { declaration = it })
+            Spacer(Modifier.height(8.dp))
             TField(I18n.t("ملاحظات"), notes, { notes = it }, singleLine = false, minLines = 3)
             Spacer(Modifier.height(16.dp))
             Button(
@@ -261,7 +339,8 @@ fun ClientFormScreen(vm: AppViewModel, id: Long) {
                         Client(
                             id = existing?.id ?: 0,
                             name = name.trim(), phone = phone, nationalId = nid, address = address,
-                            email = email, type = type, notes = notes
+                            email = email, type = type, mandate = mandate, declaration = declaration,
+                            taxNo = taxNo.trim(), notes = notes
                         )
                     )
                     vm.bump(); vm.back()

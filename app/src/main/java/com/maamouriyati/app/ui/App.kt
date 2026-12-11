@@ -33,6 +33,7 @@ sealed class Scr {
     data object Clients : Scr()
     data class ClientDetail(val id: Long) : Scr()
     data class ClientForm(val id: Long) : Scr()
+    data object ImportClients : Scr()
     data class CompanyForm(val clientId: Long, val id: Long) : Scr()
     data object Tasks : Scr()
     data class TaskForm(val id: Long, val clientId: Long, val templateId: Long) : Scr()
@@ -45,6 +46,7 @@ sealed class Scr {
     data object Search : Scr()
     data object Settings : Scr()
     data object About : Scr()
+    data object TTax : Scr()
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -113,6 +115,7 @@ fun AppRoot(vm: AppViewModel) {
         is Scr.Clients -> ClientsScreen(vm) { BottomNav(vm, 2) }
         is Scr.ClientDetail -> ClientDetailScreen(vm, s.id)
         is Scr.ClientForm -> ClientFormScreen(vm, s.id)
+        is Scr.ImportClients -> ImportClientsScreen(vm)
         is Scr.CompanyForm -> CompanyFormScreen(vm, s.clientId, s.id)
         is Scr.Tasks -> TasksScreen(vm) { BottomNav(vm, 1) }
         is Scr.TaskForm -> TaskFormScreen(vm, s.id, s.clientId, s.templateId)
@@ -125,6 +128,7 @@ fun AppRoot(vm: AppViewModel) {
         is Scr.Search -> SearchScreen(vm)
         is Scr.Settings -> SettingsScreen(vm) { BottomNav(vm, 4) }
         is Scr.About -> AboutScreen(vm)
+        is Scr.TTax -> TTaxScreen(vm)
     }
     val updateTag = vm.updateTag
     if (updateTag != null) {

@@ -549,6 +549,21 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
     var xlsxFile by remember { mutableStateOf<java.io.File?>(null) }
+    var emptySheet by remember { mutableStateOf<java.io.File?>(null) }
+
+    val saveEmptySheet = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    ) { uri: Uri? ->
+        val f = emptySheet
+        if (uri != null && f != null) {
+            try {
+                ctx.contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } }
+                message = I18n.t("اتحفظ الشيت الفاضي على الجهاز")
+            } catch (e: Exception) {
+                message = I18n.t("فشل حفظ الملف")
+            }
+        }
+    }
 
     val createXlsx = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
@@ -683,10 +698,26 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                 Text(I18n.t("ملف Excel واحد (.xlsx) فيه شيت لكل جدول: العملاء، الشركات، المهام، الخطوات، إجراءات الخطوات، المصروفات، القوالب."), fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    I18n.t("المبالغ أرقام حقيقية بالجنيه، والتواريخ تواريخ حقيقية، والعناوين عربية من اليمين للشمال. التصدير للقراءة بس — مفيش استيراد من Excel."),
+                    I18n.t("المبالغ أرقام حقيقية بالجنيه، والتواريخ تواريخ حقيقية، والعناوين عربية من اليمين للشمال."),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(onClick = { vm.go(Scr.ImportClients) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(I18n.t("استيراد عملاء من شيت Excel"))
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        try {
+                            emptySheet = com.maamouriyati.app.util.Files.templateSheet(ctx)
+                            saveEmptySheet.launch(com.maamouriyati.app.util.Files.TEMPLATE_FILE_NAME)
+                        } catch (e: Exception) {
+                            message = I18n.t("فشل تجهيز الشيت الفاضي")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(I18n.t("نزّل شيت فاضي")) }
                 Spacer(Modifier.height(10.dp))
                 Button(
                     onClick = {
@@ -718,6 +749,17 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(I18n.t("مشاركة ملف Excel (واتساب/درايف)")) }
+            }
+            Spacer(Modifier.height(10.dp))
+            SectionCard(I18n.t("T TAX — بوابة الضرائب")) {
+                Text(
+                    I18n.t("الدخول على بوابة الخدمات الضريبية بحساب الممول وسحب بيانات إقراراته."),
+                    fontSize = 12.sp
+                )
+                Spacer(Modifier.height(10.dp))
+                Button(onClick = { vm.go(Scr.TTax) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(I18n.t("افتح T TAX"))
+                }
             }
             Spacer(Modifier.height(10.dp))
             SectionCard(I18n.t("إحصائيات")) {

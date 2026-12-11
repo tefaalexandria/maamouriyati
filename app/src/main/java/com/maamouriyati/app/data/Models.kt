@@ -8,6 +8,12 @@ data class Client(
     val address: String = "",
     val email: String = "",
     val type: String = "",
+    /** مأمورية الضرائب اللي ملف العميل تابع لها (نص حر). */
+    val mandate: String = "",
+    /** نوع الإقرار: سنوي فقط / شهري / شهري مبسط. */
+    val declaration: String = "",
+    /** رقم التسجيل الضريبي (RIN) — بيستخدم في الاستعلام من المصلحة. */
+    val taxNo: String = "",
     val notes: String = "",
     val deletedAt: Long = 0
 )

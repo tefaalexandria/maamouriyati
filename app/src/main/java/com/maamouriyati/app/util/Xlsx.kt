@@ -128,16 +128,29 @@ object Xlsx {
             """<numFmt numFmtId="164" formatCode="yyyy-mm-dd"/>""" +
             """<numFmt numFmtId="165" formatCode="#,##0.00"/>""" +
             """</numFmts>""" +
-            """<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>""" +
-            """<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>""" +
-            """<fill><patternFill patternType="solid"><fgColor rgb="FFD7EADF"/><bgColor indexed="64"/></patternFill></fill></fills>""" +
-            """<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>""" +
+            // 0: خط عادي 12  1: خط عريض أبيض 12 (لصف العناوين)
+            """<fonts count="2">""" +
+            """<font><sz val="12"/><name val="Calibri"/></font>""" +
+            """<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>""" +
+            """</fonts>""" +
+            // 0: بدون تعبئة  1: رمادي فاتح (مطلوب)  2: أخضر غامق للعناوين
+            """<fills count="3">""" +
+            """<fill><patternFill patternType="none"/></fill>""" +
+            """<fill><patternFill patternType="gray125"/></fill>""" +
+            """<fill><patternFill patternType="solid"><fgColor rgb="FF0B4A2E"/><bgColor indexed="64"/></patternFill></fill>""" +
+            """</fills>""" +
+            // حدود رفيعة على كل الجهات — بتتطبق على كل خلية عشان الجدول يبان واضح
+            """<borders count="2">""" +
+            """<border><left/><right/><top/><bottom/><diagonal/></border>""" +
+            """<border><left style="thin"><color rgb="FF9AA39B"/></left><right style="thin"><color rgb="FF9AA39B"/></right>""" +
+            """<top style="thin"><color rgb="FF9AA39B"/></top><bottom style="thin"><color rgb="FF9AA39B"/></bottom><diagonal/></border>""" +
+            """</borders>""" +
             """<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>""" +
             """<cellXfs count="4">""" +
-            """<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>""" +
-            """<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>""" +
-            """<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>""" +
-            """<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>""" +
+            """<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>""" +
+            """<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>""" +
+            """<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>""" +
+            """<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>""" +
             """</cellXfs>""" +
             """<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>""" +
             """</styleSheet>"""
@@ -158,7 +171,7 @@ object Xlsx {
         sb.append("<sheetData>")
 
         // صف العناوين
-        sb.append("""<row r="1">""")
+        sb.append("""<row r="1" ht="30" customHeight="1">""")
         s.headers.forEachIndexed { i, h ->
             sb.append("""<c r="${col(i)}1" s="1" t="inlineStr"><is><t xml:space="preserve">${esc(h)}</t></is></c>""")
         }
@@ -166,14 +179,14 @@ object Xlsx {
 
         s.rows.forEachIndexed { r, row ->
             val rn = r + 2
-            sb.append("""<row r="$rn">""")
+            sb.append("""<row r="$rn" ht="22" customHeight="1">""")
             row.forEachIndexed { i, cell ->
                 val ref = col(i) + rn
                 when (cell) {
                     is XText -> if (cell.value.isNotBlank()) {
-                        sb.append("""<c r="$ref" t="inlineStr"><is><t xml:space="preserve">${esc(cell.value)}</t></is></c>""")
+                        sb.append("""<c r="$ref" s="0" t="inlineStr"><is><t xml:space="preserve">${esc(cell.value)}</t></is></c>""")
                     }
-                    is XNum -> sb.append("""<c r="$ref"><v>${cell.value}</v></c>""")
+                    is XNum -> sb.append("""<c r="$ref" s="0"><v>${cell.value}</v></c>""")
                     is XMoney -> sb.append("""<c r="$ref" s="2"><v>${cell.piastres / 100.0}</v></c>""")
                     is XDate -> if (cell.epochMillis > 0) {
                         sb.append("""<c r="$ref" s="3"><v>${serial(cell.epochMillis)}</v></c>""")
@@ -218,18 +231,37 @@ object Xlsx {
 
         val sheets = ArrayList<XSheet>()
 
+        // شيت العملاء بنفس أعمدة الشيت الفاضي اللي جوه التطبيق وبنفس ترتيبها،
+        // عشان الملف يلف ويرجع للاستيراد من غير أي تعديل. الأعمدة الزيادة بعدهم.
+        val companiesByClient = companies.groupBy { it.clientId }
+        val clientRows = ArrayList<List<XCell>>()
+        for (c in clients) {
+            val list = companiesByClient[c.id].orEmpty()
+            val rowsOfClient: List<Company?> = if (list.isEmpty()) listOf(null) else list
+            for (co in rowsOfClient) {
+                clientRows.add(
+                    listOf(
+                        XText(c.name), XText(co?.name ?: ""), XText(co?.taxNo ?: ""), XText(co?.crn ?: ""),
+                        XText(c.phone), XText(c.address), XText(c.mandate), XText(c.type), XText(c.declaration),
+                        XText(c.nationalId), XText(c.email), XText(c.notes),
+                        XMoney(repo.clientTotal(c.id)), XMoney(repo.clientCollected(c.id))
+                    )
+                )
+            }
+        }
+
         sheets.add(
             XSheet(
                 I18n.t("العملاء"),
-                listOf(I18n.t("رقم"), I18n.t("الاسم"), I18n.t("الهاتف"), I18n.t("الرقم القومي"), I18n.t("العنوان"), I18n.t("البريد"), I18n.t("النوع"), I18n.t("ملاحظات"), I18n.t("إجمالي المصروفات (ج.م)"), I18n.t("إجمالي المحصل (ج.م)")),
-                listOf(6, 28, 16, 18, 32, 24, 12, 30, 20, 20),
-                clients.map { c ->
-                    listOf(
-                        XNum(c.id.toDouble()), XText(c.name), XText(c.phone), XText(c.nationalId),
-                        XText(c.address), XText(c.email), XText(c.type), XText(c.notes),
-                        XMoney(repo.clientTotal(c.id)), XMoney(repo.clientCollected(c.id))
-                    )
-                }
+                listOf(
+                    I18n.t("اسم العميل"), I18n.t("اسم الشركة"), I18n.t("رقم التسجيل (الرقم الضريبي)"),
+                    I18n.t("رقم التسجيل (السجل التجاري)"), I18n.t("رقم التليفون"), I18n.t("العنوان"),
+                    I18n.t("المأمورية"), I18n.t("نوع الممول"), I18n.t("نوع الإقرار"),
+                    I18n.t("الرقم القومي"), I18n.t("البريد"), I18n.t("ملاحظات"),
+                    I18n.t("إجمالي المصروفات (ج.م)"), I18n.t("إجمالي المحصل (ج.م)")
+                ),
+                listOf(30, 34, 24, 24, 18, 40, 24, 14, 18, 18, 24, 30, 20, 20),
+                clientRows
             )
         )
 

@@ -63,8 +63,8 @@ class Repo(context: Context) {
     // ---------- clients ----------
     private fun mapClient(c: Cursor) = Client(
         id = c.l("id"), name = c.s("name"), phone = c.s("phone"), nationalId = c.s("national_id"),
-        address = c.s("address"), email = c.s("email"), type = c.s("type"), notes = c.s("notes"),
-        deletedAt = c.l("deleted_at")
+        address = c.s("address"), email = c.s("email"), type = c.s("type"), mandate = c.s("mandate"), declaration = c.s("declaration"), taxNo = c.s("tax_no"),
+        notes = c.s("notes"), deletedAt = c.l("deleted_at")
     )
 
     fun clients(): List<Client> =
@@ -81,6 +81,9 @@ class Repo(context: Context) {
         cv.put("address", c.address)
         cv.put("email", c.email)
         cv.put("type", c.type)
+        cv.put("mandate", c.mandate)
+        cv.put("declaration", c.declaration)
+        cv.put("tax_no", c.taxNo)
         cv.put("notes", c.notes)
         cv.put("created_at", System.currentTimeMillis())
         cv.put("deleted_at", c.deletedAt)

@@ -15,7 +15,7 @@ class I18nTest {
 
     private val files = listOf(
         "ui/App.kt", "ui/Common.kt", "ui/Dialogs.kt", "ui/Links.kt",
-        "ui/Screens1.kt", "ui/Screens2.kt", "ui/Screens3.kt", "ui/About.kt", "data/Updater.kt",
+        "ui/Screens1.kt", "ui/Screens2.kt", "ui/Screens3.kt", "ui/About.kt", "ui/ImportClients.kt", "ui/TTax.kt", "data/Updater.kt",
         "notify/Reminders.kt", "util/Xlsx.kt", "MainActivity.kt"
     )
 

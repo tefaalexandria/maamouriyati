@@ -16,18 +16,18 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
     }
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE clients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT, national_id TEXT, address TEXT, email TEXT, type TEXT, notes TEXT, created_at INTEGER, deleted_at INTEGER NOT NULL DEFAULT 0)")
-        db.execSQL("CREATE TABLE companies(id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, name TEXT NOT NULL, legal_form TEXT, activity TEXT, crn TEXT, tax_no TEXT, address TEXT, founded_at TEXT, contact TEXT, notes TEXT)")
-        db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, company_id INTEGER REFERENCES companies(id) ON DELETE SET NULL, title TEXT NOT NULL, type TEXT, entity TEXT, start_date TEXT, due_date TEXT, assignee TEXT, status TEXT, priority TEXT, description TEXT, notes TEXT, due_time TEXT, remind_at INTEGER NOT NULL DEFAULT 0, created_at INTEGER)")
-        db.execSQL("CREATE TABLE steps(id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, title TEXT NOT NULL, description TEXT, date TEXT, time TEXT, status TEXT, place_name TEXT, lat TEXT, lng TEXT, maps_url TEXT, employee_name TEXT, employee_phone TEXT, required_docs TEXT, submitted_docs TEXT, notes TEXT, sort_order INTEGER, skip_reason TEXT, remind_at INTEGER NOT NULL DEFAULT 0)")
-        db.execSQL("CREATE TABLE step_actions(id INTEGER PRIMARY KEY AUTOINCREMENT, step_id INTEGER NOT NULL REFERENCES steps(id) ON DELETE CASCADE, kind TEXT, title TEXT, date TEXT, notes TEXT, done INTEGER)")
-        db.execSQL("CREATE TABLE expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, step_id INTEGER REFERENCES steps(id) ON DELETE CASCADE, name TEXT, category TEXT, amount_piastres INTEGER NOT NULL DEFAULT 0, date TEXT, method TEXT, payer TEXT, paid INTEGER NOT NULL DEFAULT 1, notes TEXT)")
-        db.execSQL("CREATE TABLE collections(id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, title TEXT, amount_piastres INTEGER NOT NULL DEFAULT 0, date TEXT, notes TEXT)")
-        db.execSQL("CREATE TABLE templates(id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT, name TEXT, entity TEXT, notes TEXT, builtin INTEGER NOT NULL DEFAULT 0, edited INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, seed_key TEXT, seed_version INTEGER NOT NULL DEFAULT 0, mode TEXT NOT NULL DEFAULT 'mixed', department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL)")
+        db.execSQL("CREATE TABLE clients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT, national_id TEXT, address TEXT, email TEXT, type TEXT, mandate TEXT, declaration TEXT, tax_no TEXT, notes TEXT, created_at INTEGER, deleted_at INTEGER NOT NULL DEFAULT 0, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE companies(id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, name TEXT NOT NULL, legal_form TEXT, activity TEXT, crn TEXT, tax_no TEXT, address TEXT, founded_at TEXT, contact TEXT, notes TEXT, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, company_id INTEGER REFERENCES companies(id) ON DELETE SET NULL, title TEXT NOT NULL, type TEXT, entity TEXT, start_date TEXT, due_date TEXT, assignee TEXT, status TEXT, priority TEXT, description TEXT, notes TEXT, due_time TEXT, remind_at INTEGER NOT NULL DEFAULT 0, created_at INTEGER, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE steps(id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, title TEXT NOT NULL, description TEXT, date TEXT, time TEXT, status TEXT, place_name TEXT, lat TEXT, lng TEXT, maps_url TEXT, employee_name TEXT, employee_phone TEXT, required_docs TEXT, submitted_docs TEXT, notes TEXT, sort_order INTEGER, skip_reason TEXT, remind_at INTEGER NOT NULL DEFAULT 0, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE step_actions(id INTEGER PRIMARY KEY AUTOINCREMENT, step_id INTEGER NOT NULL REFERENCES steps(id) ON DELETE CASCADE, kind TEXT, title TEXT, date TEXT, notes TEXT, done INTEGER, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, step_id INTEGER REFERENCES steps(id) ON DELETE CASCADE, name TEXT, category TEXT, amount_piastres INTEGER NOT NULL DEFAULT 0, date TEXT, method TEXT, payer TEXT, paid INTEGER NOT NULL DEFAULT 1, notes TEXT, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE collections(id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, title TEXT, amount_piastres INTEGER NOT NULL DEFAULT 0, date TEXT, notes TEXT, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE templates(id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT, name TEXT, entity TEXT, notes TEXT, builtin INTEGER NOT NULL DEFAULT 0, edited INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, seed_key TEXT, seed_version INTEGER NOT NULL DEFAULT 0, mode TEXT NOT NULL DEFAULT 'mixed', department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)")
         db.execSQL("CREATE TABLE departments(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, sort_order INTEGER NOT NULL DEFAULT 0)")
-        db.execSQL("CREATE TABLE template_steps(id INTEGER PRIMARY KEY AUTOINCREMENT, template_id INTEGER NOT NULL REFERENCES templates(id) ON DELETE CASCADE, title TEXT, docs TEXT, sort_order INTEGER)")
-        db.execSQL("CREATE TABLE attachments(id INTEGER PRIMARY KEY AUTOINCREMENT, step_id INTEGER NOT NULL REFERENCES steps(id) ON DELETE CASCADE, path TEXT NOT NULL, name TEXT, mime TEXT, created_at INTEGER)")
+        db.execSQL("CREATE TABLE template_steps(id INTEGER PRIMARY KEY AUTOINCREMENT, template_id INTEGER NOT NULL REFERENCES templates(id) ON DELETE CASCADE, title TEXT, docs TEXT, sort_order INTEGER, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE attachments(id INTEGER PRIMARY KEY AUTOINCREMENT, step_id INTEGER NOT NULL REFERENCES steps(id) ON DELETE CASCADE, path TEXT NOT NULL, name TEXT, mime TEXT, created_at INTEGER, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
 
         db.execSQL("CREATE INDEX idx_companies_client ON companies(client_id)")
         db.execSQL("CREATE INDEX idx_tasks_client ON tasks(client_id)")
@@ -42,6 +42,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
         db.execSQL("CREATE INDEX idx_att_step ON attachments(step_id)")
         db.execSQL("CREATE INDEX idx_steps_remind ON steps(remind_at)")
         db.execSQL("CREATE INDEX idx_tasks_remind ON tasks(remind_at)")
+        for (t in SYNC_TABLES) db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_" + t + "_uid ON " + t + "(uid)")
 
         syncBuiltinTemplates(db)
     }
@@ -60,6 +61,8 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
             0
         }
         if (stored < SEED_VERSION) syncBuiltinTemplates(db)
+        // أي صف دخل من نسخة احتياطية قديمة (مفيهاش الأعمدة الجديدة) بياخد معرّفه هنا.
+        fillUids(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -132,8 +135,63 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
             v = 5
         }
 
+        if (v < 6) {
+            // v6: مأمورية الضرائب على العميل — بتيجي من استيراد شيت Excel.
+            db.execSQL("ALTER TABLE clients ADD COLUMN mandate TEXT")
+            v = 6
+        }
+
+        if (v < 7) {
+            // v7: نوع الإقرار (سنوي فقط / شهري / شهري مبسط) — من شيت العملاء.
+            db.execSQL("ALTER TABLE clients ADD COLUMN declaration TEXT")
+            v = 7
+        }
+
+        if (v < 8) {
+            // v8: تحضير المزامنة — معرّف موحّد ووقت تعديل لكل صف، وعلامة حذف للجداول
+            // اللي كانت بتتحذف نهائي. مفيش عمود بيتشال ومفيش معرّف بيتغيّر.
+            for (t in SYNC_TABLES) {
+                db.execSQL("ALTER TABLE " + t + " ADD COLUMN uid TEXT")
+                db.execSQL("ALTER TABLE " + t + " ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0")
+                if (t != "templates" && t != "clients") {
+                    db.execSQL("ALTER TABLE " + t + " ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0")
+                }
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_" + t + "_uid ON " + t + "(uid)")
+            }
+            fillUids(db)
+            v = 8
+        }
+
+        if (v < 9) {
+            // v9: رقم التسجيل الضريبي على العميل نفسه — العميل ممكن يكون فرد من غير شركة.
+            db.execSQL("ALTER TABLE clients ADD COLUMN tax_no TEXT")
+            v = 9
+        }
+
         // مزامنة القوالب المدمجة مع إصدار الـseed الحالي (بتتخطى اللي المستخدم عدّله أو حذفه).
         syncBuiltinTemplates(db)
+    }
+
+    /**
+     * بيملا المعرّف الموحّد لأي صف لسه من غيره (بيانات قديمة أو مسترجعة من نسخة احتياطية).
+     * مفيش صف بيتلمس لو عنده معرّف، فتكرار التشغيل آمن.
+     */
+    private fun fillUids(db: SQLiteDatabase) {
+        for (t in SYNC_TABLES) {
+            val missing = ArrayList<Long>()
+            try {
+                db.rawQuery("SELECT id FROM " + t + " WHERE uid IS NULL OR uid = ''", null).use { c ->
+                    while (c.moveToNext()) missing.add(c.getLong(0))
+                }
+            } catch (e: Exception) {
+                continue
+            }
+            for (id in missing) {
+                val cv = ContentValues()
+                cv.put("uid", java.util.UUID.randomUUID().toString())
+                db.update(t, cv, "id=?", arrayOf(id.toString()))
+            }
+        }
     }
 
     /** بيرجّع id الشعبة، وبينشئها لو مش موجودة. */
@@ -242,7 +300,13 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
     }
 
     companion object {
-        const val DB_VERSION = 5
+        const val DB_VERSION = 9
+
+        /** الجداول اللي بتتزامن: معرّف موحّد ووقت تعديل لكل صف، وعلامة حذف للجداول اللي كانت بتتحذف نهائي. */
+        val SYNC_TABLES = listOf(
+            "clients", "companies", "tasks", "steps", "step_actions", "expenses",
+            "collections", "attachments", "templates", "template_steps"
+        )
 
         /** إصدار بيانات القوالب المدمجة — زوّده كل مرة تتغيّر نصوص أو ترتيب القوالب في Seed.kt. */
         const val SEED_VERSION = 7

@@ -17,6 +17,12 @@ import java.net.UnknownHostException
  *  2) GET /ETax/DefaultCaptcha/Generate?t=<القيمة> → صورة الكابتشا
  *  3) POST /ETax/Account/Login باليوزر والباسورد والكابتشا
  * مفيش أي بيانات بتتبعت لأي مكان غير البوابة نفسها.
+ *
+ * ملاحظة مهمة عن الكابتشا (اتأكدت منها على البوابة الحقيقية):
+ *  - طلب صورة الكابتشا لازم يبعت هيدر `Referer` بصفحة الدخول، وإلا البوابة بترجّع
+ *    صورة 200×70 سودا وعليها علامة X حمرا (صورة "مرفوض") بدل الكابتشا الحقيقية.
+ *  - كل قيمة `t` بتشتغل مرة واحدة؛ إعادة الطلب بنفس القيمة بترجّع صورة المرفوض.
+ *    فالصورة الجديدة لازم `t` جديد من صفحة الدخول.
  */
 object EtaPortal {
 
@@ -33,16 +39,21 @@ object EtaPortal {
     sealed interface Result<out T> {
         data class Ok<T>(val value: T) : Result<T>
         data object NoNetwork : Result<Nothing>
+
+        /** reason: no-form / http-404 / http-500 / not-image / empty / io / blocked */
         data class Failed(val reason: String) : Result<Nothing>
     }
 
     /** نتيجة محاولة الدخول. */
     sealed interface Login {
         data class Success(val cookies: String) : Login
+
         /** الكابتشا اتقرت غلط — البوابة بترجّع نفس الصفحة برسالة. */
         data object CaptchaWrong : Login
+
         /** اليوزر أو الباسورد مرفوض. */
         data object BadCredentials : Login
+
         data class Failed(val reason: String) : Login
     }
 
@@ -85,6 +96,19 @@ object EtaPortal {
         return Login.CaptchaWrong
     }
 
+    /** هل البايتات دي صورة حقيقية؟ (علامة الصيغة في أول الملف). */
+    fun isImage(bytes: ByteArray): Boolean {
+        if (bytes.size < 8) return false
+        val png = bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() &&
+            bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte()
+        val gif = bytes[0] == 'G'.code.toByte() && bytes[1] == 'I'.code.toByte() && bytes[2] == 'F'.code.toByte()
+        val jpg = bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()
+        val bmp = bytes[0] == 'B'.code.toByte() && bytes[1] == 'M'.code.toByte()
+        val webp = bytes.size > 12 && bytes[8] == 'W'.code.toByte() && bytes[9] == 'E'.code.toByte() &&
+            bytes[10] == 'B'.code.toByte() && bytes[11] == 'P'.code.toByte()
+        return png || gif || jpg || bmp || webp
+    }
+
     // ---------- الشبكة ----------
 
     private fun readAll(input: InputStream): ByteArray {
@@ -93,29 +117,70 @@ object EtaPortal {
         return out.toByteArray()
     }
 
-    private fun open(path: String, cookies: String?): HttpURLConnection {
-        val c = URL(BASE + path).openConnection() as HttpURLConnection
+    private fun openUrl(url: String, cookies: String?): HttpURLConnection {
+        val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 20000
         c.readTimeout = 30000
         c.instanceFollowRedirects = false
         c.setRequestProperty("User-Agent", UA)
         c.setRequestProperty("Accept-Language", "ar,en")
+        c.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
         if (!cookies.isNullOrBlank()) c.setRequestProperty("Cookie", cookies)
         return c
     }
 
-    private fun cookiesFrom(c: HttpURLConnection): String =
-        c.headerFields["Set-Cookie"].orEmpty()
-            .mapNotNull { it.substringBefore(';').takeIf { kv -> kv.contains('=') } }
-            .joinToString("; ")
+    private fun open(path: String, cookies: String?): HttpURLConnection = openUrl(BASE + path, cookies)
 
+    /** بيقرا كل كوكيز الرد. لو نفس الاسم اتكرر، الأخير هو اللي بيفضل. */
+    private fun collectCookies(c: HttpURLConnection, into: MutableMap<String, String>) {
+        c.headerFields["Set-Cookie"].orEmpty().forEach { line ->
+            val kv = line.substringBefore(';')
+            val name = kv.substringBefore('=')
+            val value = kv.substringAfter('=', "")
+            if (name.isNotBlank() && kv.contains('=')) into[name] = value
+        }
+    }
+
+    private fun cookieHeader(map: Map<String, String>): String =
+        map.entries.joinToString("; ") { it.key + "=" + it.value }
+
+    /**
+     * بيفتح صفحة الدخول. بيمشي ورا التحويلات بنفسه عشان يجمع كوكيز
+     * البوابة (فيه كوكيز بتيجي من خطوات التحويل، ومن غيرها الكابتشا بترجع مرفوضة).
+     */
     fun fetchLoginPage(): Result<LoginPage> = try {
-        val c = open(LOGIN, null)
-        val html = String(readAll(c.inputStream), Charsets.UTF_8)
-        val cookies = cookiesFrom(c)
-        c.disconnect()
-        val parsed = parseLoginPage(html)
-        if (parsed == null) Result.Failed("no-form") else Result.Ok(LoginPage(parsed.first, parsed.second, cookies))
+        val cookies = LinkedHashMap<String, String>()
+        var url = BASE + LOGIN
+        var html = ""
+        var status = 0
+        var hops = 0
+        while (hops < 6) {
+            val c = openUrl(url, cookieHeader(cookies).ifBlank { null })
+            status = c.responseCode
+            collectCookies(c, cookies)
+            if (status in 300..399) {
+                val loc = c.getHeaderField("Location").orEmpty()
+                c.disconnect()
+                if (loc.isBlank()) break
+                url = when {
+                    loc.startsWith("http") -> loc
+                    loc.startsWith("/") -> BASE + loc
+                    else -> BASE + "/" + loc
+                }
+                hops++
+                continue
+            }
+            if (status in 200..299) html = String(readAll(c.inputStream), Charsets.UTF_8)
+            c.disconnect()
+            break
+        }
+        if (status !in 200..299) {
+            Result.Failed("http-" + status)
+        } else {
+            val parsed = parseLoginPage(html)
+            if (parsed == null) Result.Failed("no-form")
+            else Result.Ok(LoginPage(parsed.first, parsed.second, cookieHeader(cookies)))
+        }
     } catch (e: UnknownHostException) {
         Result.NoNetwork
     } catch (e: ConnectException) {
@@ -126,11 +191,32 @@ object EtaPortal {
         Result.Failed("io")
     }
 
+    /**
+     * بيجيب صورة الكابتشا للصفحة دي. كل `t` بتشتغل مرة واحدة، فلو عايز صورة
+     * تانية لازم تجيب صفحة دخول جديدة (`fetchLoginPage`) وتستخدم نتيجتها هنا.
+     */
     fun fetchCaptcha(page: LoginPage): Result<ByteArray> = try {
         val c = open(CAPTCHA + "?t=" + URLEncoder.encode(page.captchaId, "UTF-8"), page.cookies)
-        val bytes = readAll(c.inputStream)
+        // الهيدرين دول مهمين: من غير Referer البوابة بترجّع صورة "مرفوض".
+        c.setRequestProperty("Referer", BASE + LOGIN)
+        c.setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+        val code = c.responseCode
+        val type = c.contentType.orEmpty()
+        val bytes = if (code in 200..299) readAll(c.inputStream) else ByteArray(0)
         c.disconnect()
-        if (bytes.size < 200) Result.Failed("empty") else Result.Ok(bytes)
+        when {
+            code !in 200..299 -> Result.Failed("http-" + code)
+            !type.startsWith("image/") -> Result.Failed("not-image")
+            !isImage(bytes) -> Result.Failed("not-image")
+            bytes.isEmpty() -> Result.Failed("empty")
+            else -> Result.Ok(bytes)
+        }
+    } catch (e: UnknownHostException) {
+        Result.NoNetwork
+    } catch (e: ConnectException) {
+        Result.NoNetwork
+    } catch (e: SocketTimeoutException) {
+        Result.NoNetwork
     } catch (e: Exception) {
         Result.Failed("io")
     }
@@ -150,15 +236,20 @@ object EtaPortal {
         c.doOutput = true
         c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
         c.setRequestProperty("Referer", BASE + LOGIN)
+        c.setRequestProperty("Origin", BASE)
         c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
         val code = c.responseCode
         val location = c.getHeaderField("Location").orEmpty()
         val stream = if (code in 200..299) c.inputStream else c.errorStream
         val html = if (stream != null) String(readAll(stream), Charsets.UTF_8) else ""
-        val cookies = cookiesFrom(c)
+        val cookies = LinkedHashMap<String, String>()
+        page.cookies.split("; ").forEach { kv ->
+            if (kv.contains('=')) cookies[kv.substringBefore('=')] = kv.substringAfter('=', "")
+        }
+        collectCookies(c, cookies)
         c.disconnect()
         if (code in 300..399 && !location.contains("Login", ignoreCase = true)) {
-            Login.Success(if (cookies.isBlank()) page.cookies else cookies)
+            Login.Success(cookieHeader(cookies))
         } else {
             classifyLoginResponse(html, location.ifBlank { LOGIN })
         }
@@ -169,9 +260,10 @@ object EtaPortal {
     /** صفحة الإقرارات لممول بعد الدخول — بنحفظ الرد الخام لحد ما نتأكد من شكله. */
     fun fetchDeclarations(cookies: String): Result<String> = try {
         val c = open(DECLARATIONS, cookies)
-        val html = String(readAll(c.inputStream), Charsets.UTF_8)
+        val code = c.responseCode
+        val html = if (code in 200..299) String(readAll(c.inputStream), Charsets.UTF_8) else ""
         c.disconnect()
-        Result.Ok(html)
+        if (code !in 200..299) Result.Failed("http-" + code) else Result.Ok(html)
     } catch (e: Exception) {
         Result.Failed("io")
     }

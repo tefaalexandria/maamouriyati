@@ -63,6 +63,8 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
         if (stored < SEED_VERSION) syncBuiltinTemplates(db)
         // أي صف دخل من نسخة احتياطية قديمة (مفيهاش الأعمدة الجديدة) بياخد معرّفه هنا.
         fillUids(db)
+        // ترقية: أي رقم قومي أو رقم ضريبي لسه مخزّن كنص صريح بيتشفّر هنا مرة واحدة.
+        encryptSensitiveFields(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -310,5 +312,47 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
 
         /** إصدار بيانات القوالب المدمجة — زوّده كل مرة تتغيّر نصوص أو ترتيب القوالب في Seed.kt. */
         const val SEED_VERSION = 7
+    }
+
+    /**
+     * تشفير الحقول الحساسة القديمة. بيتنفذ مع كل فتح لقاعدة البيانات، وبيتجاهل
+     * أي قيمة متشفرة بالفعل (بادئتها `e1:`)، فلو العملية اتقطعت بتكمل في المرة الجاية.
+     */
+    private fun encryptSensitiveFields(db: SQLiteDatabase) {
+        runCatching {
+            db.rawQuery(
+                "SELECT id, national_id, tax_no FROM clients WHERE " +
+                    "(national_id IS NOT NULL AND national_id<>'' AND national_id NOT LIKE 'e1:%') OR " +
+                    "(tax_no IS NOT NULL AND tax_no<>'' AND tax_no NOT LIKE 'e1:%')",
+                null
+            ).use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getLong(0)
+                    val nid = c.getString(1) ?: ""
+                    val tax = c.getString(2) ?: ""
+                    val cv = ContentValues().apply {
+                        if (nid.isNotEmpty() && !Secure.isEncrypted(nid)) put("national_id", Secure.encrypt(nid))
+                        if (tax.isNotEmpty() && !Secure.isEncrypted(tax)) put("tax_no", Secure.encrypt(tax))
+                    }
+                    if (cv.size() > 0) db.update("clients", cv, "id=?", arrayOf(id.toString()))
+                }
+            }
+            db.rawQuery(
+                "SELECT id, tax_no FROM companies WHERE tax_no IS NOT NULL AND tax_no<>'' AND tax_no NOT LIKE 'e1:%'",
+                null
+            ).use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getLong(0)
+                    val tax = c.getString(1) ?: ""
+                    if (tax.isNotEmpty() && !Secure.isEncrypted(tax)) {
+                        db.update(
+                            "companies",
+                            ContentValues().apply { put("tax_no", Secure.encrypt(tax)) },
+                            "id=?", arrayOf(id.toString())
+                        )
+                    }
+                }
+            }
+        }
     }
 }

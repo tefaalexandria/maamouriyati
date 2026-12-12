@@ -23,6 +23,7 @@ class ImportEndToEndTest {
 
     @Before
     fun setUp() {
+        com.maamouriyati.app.data.Secure.useSoftwareKeyForTests()
         ctx = ApplicationProvider.getApplicationContext()
         ctx.deleteDatabase("maamouriyati.db")
         repo = Repo(ctx)

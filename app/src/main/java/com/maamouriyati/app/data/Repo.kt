@@ -24,6 +24,7 @@ data class SearchHit(val kind: String, val id: Long, val title: String, val sub:
 
 class Repo(context: Context) {
 
+    private val ctx: Context = context.applicationContext
     private val helper = Db(context)
     val db get() = helper.writableDatabase
 
@@ -62,8 +63,8 @@ class Repo(context: Context) {
 
     // ---------- clients ----------
     private fun mapClient(c: Cursor) = Client(
-        id = c.l("id"), name = c.s("name"), phone = c.s("phone"), nationalId = c.s("national_id"),
-        address = c.s("address"), email = c.s("email"), type = c.s("type"), mandate = c.s("mandate"), declaration = c.s("declaration"), taxNo = c.s("tax_no"),
+        id = c.l("id"), name = c.s("name"), phone = c.s("phone"), nationalId = Secure.decrypt(c.s("national_id")),
+        address = c.s("address"), email = c.s("email"), type = c.s("type"), mandate = c.s("mandate"), declaration = c.s("declaration"), taxNo = Secure.decrypt(c.s("tax_no")),
         notes = c.s("notes"), deletedAt = c.l("deleted_at")
     )
 
@@ -77,13 +78,13 @@ class Repo(context: Context) {
         val cv = ContentValues()
         cv.put("name", c.name)
         cv.put("phone", c.phone)
-        cv.put("national_id", c.nationalId)
+        cv.put("national_id", Secure.encrypt(c.nationalId))
         cv.put("address", c.address)
         cv.put("email", c.email)
         cv.put("type", c.type)
         cv.put("mandate", c.mandate)
         cv.put("declaration", c.declaration)
-        cv.put("tax_no", c.taxNo)
+        cv.put("tax_no", Secure.encrypt(c.taxNo))
         cv.put("notes", c.notes)
         cv.put("created_at", System.currentTimeMillis())
         cv.put("deleted_at", c.deletedAt)
@@ -110,7 +111,7 @@ class Repo(context: Context) {
     // ---------- companies ----------
     private fun mapCompany(c: Cursor) = Company(
         id = c.l("id"), clientId = c.l("client_id"), name = c.s("name"), legalForm = c.s("legal_form"),
-        activity = c.s("activity"), crn = c.s("crn"), taxNo = c.s("tax_no"), address = c.s("address"),
+        activity = c.s("activity"), crn = c.s("crn"), taxNo = Secure.decrypt(c.s("tax_no")), address = c.s("address"),
         foundedAt = c.s("founded_at"), contact = c.s("contact"), notes = c.s("notes")
     )
 
@@ -129,7 +130,7 @@ class Repo(context: Context) {
         cv.put("legal_form", c.legalForm)
         cv.put("activity", c.activity)
         cv.put("crn", c.crn)
-        cv.put("tax_no", c.taxNo)
+        cv.put("tax_no", Secure.encrypt(c.taxNo))
         cv.put("address", c.address)
         cv.put("founded_at", c.foundedAt)
         cv.put("contact", c.contact)
@@ -682,11 +683,17 @@ class Repo(context: Context) {
     fun search(text: String): List<SearchHit> {
         val t = "%$text%"
         val hits = ArrayList<SearchHit>()
-        q("SELECT * FROM clients WHERE deleted_at=0 AND (name LIKE ? OR phone LIKE ? OR national_id LIKE ?) LIMIT 20", arrayOf(t, t, t)) {
-            hits.add(SearchHit("عميل", it.l("id"), it.s("name"), it.s("phone")))
-        }
-        q("SELECT * FROM companies WHERE name LIKE ? OR crn LIKE ? OR tax_no LIKE ? LIMIT 20", arrayOf(t, t, t)) {
-            hits.add(SearchHit("شركة", it.l("id"), it.s("name"), it.s("crn")))
+        // الرقم القومي والرقم الضريبي متشفرين في القاعدة، فالبحث فيهم بيتم على القيم
+        // المفكوكة هنا في Kotlin. عدد العملاء صغير فالتكلفة مش محسوسة.
+        val needle = text.trim()
+        if (needle.isNotEmpty()) {
+            clients().filter { c ->
+                c.name.contains(needle, true) || c.phone.contains(needle) ||
+                    c.nationalId.contains(needle) || c.taxNo.contains(needle)
+            }.take(20).forEach { hits.add(SearchHit("عميل", it.id, it.name, it.phone)) }
+            allCompanies().filter { co ->
+                co.name.contains(needle, true) || co.crn.contains(needle) || co.taxNo.contains(needle)
+            }.take(20).forEach { hits.add(SearchHit("شركة", it.id, it.name, it.crn)) }
         }
         q("SELECT * FROM tasks WHERE title LIKE ? OR entity LIKE ? OR type LIKE ? LIMIT 20", arrayOf(t, t, t)) {
             hits.add(SearchHit("مهمة", it.l("id"), it.s("title"), it.s("entity")))

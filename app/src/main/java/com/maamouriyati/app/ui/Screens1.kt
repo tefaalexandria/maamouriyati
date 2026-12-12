@@ -176,7 +176,15 @@ fun ClientDetailScreen(vm: AppViewModel, id: Long) {
         onBack = { vm.back() },
         actions = {
             IconButton(onClick = { vm.go(Scr.ClientForm(client.id)) }) { Icon(Icons.Default.Add, contentDescription = I18n.t("تعديل")) }
-            IconButton(onClick = { repo.softDeleteClient(client.id); vm.bump(); vm.back() }) {
+            IconButton(onClick = {
+                // بنمسح الكاش والملفات المؤقتة بتاعت العميل قبل الحذف
+                val referenced = repo.tasks(null, client.id).flatMap { t ->
+                    repo.steps(t.task.id).flatMap { s -> repo.attachments(s.id).map { it.path } }
+                }.toSet()
+                repo.softDeleteClient(client.id)
+                com.maamouriyati.app.util.Files.clearClientTemp(ctx, referenced)
+                vm.bump(); vm.back()
+            }) {
                 Icon(Icons.Default.Delete, contentDescription = I18n.t("حذف"))
             }
         }

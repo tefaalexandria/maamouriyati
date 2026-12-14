@@ -2,6 +2,15 @@ package com.maamouriyati.app.ui
 
 import com.maamouriyati.app.data.I18n
 import android.app.Application
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -10,9 +19,13 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,11 +35,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 import com.maamouriyati.app.data.Updater
 import com.maamouriyati.app.data.Repo
+import java.io.File
 
 sealed class Scr {
     data object Home : Scr()
@@ -56,8 +72,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var tick by mutableStateOf(0)
         private set
 
-    /** آخر tag لو فيه نسخة أحدث من المثبتة، وnull لو مفيش. */
-    var updateTag by mutableStateOf<String?>(null)
+    /**
+     * حالة التحديث الجوه التطبيق:
+     *  - None: مفيش نسخة أحدث (أو لسه مفيش فحص)
+     *  - Available: فيه نسخة أحدث جاهزة للتنزيل
+     *  - Downloading: بنزّل (progress 0..100، أو -1 لو الحجم مش معروف)
+     *  - Ready: التنزيل خلص والملف متحقق — دوس تثبيت
+     *  - Failed: حصلت مشكلة (رسالة عربية واضحة)
+     */
+    sealed interface UpdateState {
+        data object None : UpdateState
+        data class Available(val release: Updater.Release) : UpdateState
+        data class Downloading(val progress: Int) : UpdateState
+        data class Ready(val file: File, val release: Updater.Release) : UpdateState
+        data class Failed(val message: String, val release: Updater.Release?) : UpdateState
+    }
+
+    var update by mutableStateOf<UpdateState>(UpdateState.None)
         private set
     private var updateChecked = false
 
@@ -82,34 +113,135 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun dismissUpdate() {
-        updateTag = null
+        update = UpdateState.None
+    }
+
+    private fun hasNetwork(): Boolean = try {
+        val cm = getApplication<Application>().getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    } catch (e: Exception) {
+        false
     }
 
     /**
-     * فحص صامت للتحديث في الخيط الخلفي عند أول فتح للتطبيق.
-     * لو مفيش شبكة أو الرد مش مفهوم مفيش أي رسالة — الفتح مش بيتعطل.
+     * فحص صامت للتحديث أول ما التطبيق يفتح: على خيط لوحده، مرة كل نص ساعة بالكتير،
+     * وبس لو فيه نت. مفيش أي رسالة لو الفحص فشل — فتح التطبيق مش بيتعطل.
      */
     fun checkForUpdateInBackground() {
         if (updateChecked) return
         updateChecked = true
         if (android.os.Build.FINGERPRINT.contains("robolectric")) return
+        try {
+            val ctx = getApplication<Application>()
+            if (!Updater.shouldCheckNow(ctx)) return
+            if (!hasNetwork()) return
+            Thread {
+                // كل حاجة ملفوفة: أي استثناء في ثريد منفصل بيوقّع العملية كلها
+                try {
+                    Updater.markChecked(ctx)
+                    val rel = Updater.latestRelease() ?: return@Thread
+                    if (Updater.isNewer(rel.tag, Updater.installedVersion(ctx))) {
+                        Handler(Looper.getMainLooper()).post {
+                            try {
+                                update = UpdateState.Available(rel)
+                            } catch (e: Throwable) {
+                                // لو تحديث الشريط فشل، التطبيق بيكمل عادي
+                            }
+                        }
+                    }
+                } catch (e: Throwable) {
+                    // الفحص الصامت عمره ما يوقّع التطبيق
+                }
+            }.apply { isDaemon = true }.start()
+        } catch (e: Throwable) {
+            // تجاهل: فحص التحديث مش حرج
+        }
+    }
+
+    /**
+     * فحص فوري (من زرار «ابحث عن تحديث» في About). بترجع الـtag للمستخدم في
+     * الـcallback، وبتحدّث حالة الشريط كمان لو فيه نسخة أحدث.
+     */
+    fun checkUpdateNow(onResult: (String?) -> Unit) {
         val ctx = getApplication<Application>()
         Thread {
-            val tag = Updater.latestTag()
-            if (tag != null && Updater.isNewer(tag, Updater.installedVersion(ctx))) {
-                Handler(Looper.getMainLooper()).post { updateTag = tag }
+            val rel = Updater.latestRelease()
+            Handler(Looper.getMainLooper()).post {
+                if (rel != null && Updater.isNewer(rel.tag, Updater.installedVersion(ctx))) {
+                    update = UpdateState.Available(rel)
+                }
+                onResult(rel?.tag)
             }
         }.apply { isDaemon = true }.start()
+    }
+
+    /** بينزّل الـAPK ويتحقق من البصمة، وبعدين يبقى جاهز للتثبيت. */
+    fun startUpdate() {
+        val rel = (update as? UpdateState.Available)?.release
+            ?: (update as? UpdateState.Failed)?.release
+            ?: return
+        if (update is UpdateState.Downloading) return
+        val ctx = getApplication<Application>()
+        update = UpdateState.Downloading(if (update is UpdateState.Failed) -1 else 0)
+        Thread {
+            val file = Updater.download(ctx, rel) { pct ->
+                Handler(Looper.getMainLooper()).post { update = UpdateState.Downloading(pct) }
+            }
+            if (file == null) {
+                Handler(Looper.getMainLooper()).post {
+                    update = UpdateState.Failed(I18n.t("مش قادر أنزّل — دوس تاني"), rel)
+                }
+                return@Thread
+            }
+            val actual = Updater.sha256(file)
+            if (!Updater.shaMatches(rel.sha256, actual)) {
+                file.delete()
+                Handler(Looper.getMainLooper()).post {
+                    update = UpdateState.Failed(I18n.t("الملف اللي نزل مش مطابق للبصمة — دوس تاني"), rel)
+                }
+                return@Thread
+            }
+            Handler(Looper.getMainLooper()).post { update = UpdateState.Ready(file, rel) }
+        }.apply { isDaemon = true }.start()
+    }
+
+    /**
+     * بيفتح مثبّت أندرويد. لو إذن «تثبيت التطبيقات» مش ممنوح بنفتح شاشة الإذن
+     * وبنسيب رسالة واضحة للمستخدم.
+     */
+    fun installUpdate() {
+        val ready = update as? UpdateState.Ready ?: return
+        val ctx = getApplication<Application>()
+        if (!Updater.canInstall(ctx)) {
+            Updater.openInstallPermission(ctx)
+            update = UpdateState.Failed(I18n.t("سمح للتطبيق إنه يثبّت تطبيقات، وبعدها دوس تثبيت تاني"), ready.release)
+            return
+        }
+        if (!Updater.installApk(ctx, ready.file)) {
+            update = UpdateState.Failed(I18n.t("مش قادر أفتح المثبّت — دوس تاني"), ready.release)
+        }
     }
 }
 
 @Composable
 fun AppRoot(vm: AppViewModel) {
     vm.tick
-    LaunchedEffect(Unit) { vm.checkForUpdateInBackground() }
+    LaunchedEffect(Unit) {
+        // بعد ما أول شاشة تظهر، وبعيد عن أي شغل ثقيل في الإقلاع
+        kotlinx.coroutines.delay(1500)
+        try {
+            vm.checkForUpdateInBackground()
+        } catch (e: Throwable) {
+            // تجاهل
+        }
+    }
     if (vm.scr !is Scr.Home) {
         BackHandler { vm.back() }
     }
+    Column(Modifier.fillMaxSize()) {
+    UpdateBanner(vm)
+    Box(Modifier.weight(1f)) {
     when (val s = vm.scr) {
         is Scr.Home -> HomeScreen(vm) { BottomNav(vm, 0) }
         is Scr.Clients -> ClientsScreen(vm) { BottomNav(vm, 2) }
@@ -130,9 +262,65 @@ fun AppRoot(vm: AppViewModel) {
         is Scr.About -> AboutScreen(vm)
         is Scr.TTax -> TTaxScreen(vm)
     }
-    val updateTag = vm.updateTag
-    if (updateTag != null) {
-        UpdateDialog(updateTag) { vm.dismissUpdate() }
+    }
+    }
+}
+
+/**
+ * شريط أعلى الشاشة بحالة التحديث: نسخة جديدة / بنزّل / جاهز للتثبيت / فيه مشكلة.
+ * الضغط بينزّل الـAPK جوه التطبيق ويتحقق من البصمة، وبعدها بيفتح مثبّت أندرويد.
+ */
+@Composable
+fun UpdateBanner(vm: AppViewModel) {
+    val state = vm.update
+    if (state is AppViewModel.UpdateState.None) return
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            when (state) {
+                is AppViewModel.UpdateState.Available -> {
+                    Text(
+                        I18n.t("فيه نسخة جديدة") + " " + state.release.tag + " — " + I18n.t("دوس تحديث"),
+                        fontSize = 13.sp
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { vm.startUpdate() }) { Text(I18n.t("تحديث")) }
+                        TextButton(onClick = { vm.dismissUpdate() }) { Text(I18n.t("لاحقًا")) }
+                    }
+                }
+                is AppViewModel.UpdateState.Downloading -> {
+                    val pct = state.progress
+                    Text(
+                        if (pct >= 0) I18n.t("بنزّل") + "… " + pct + "%" else I18n.t("بنزّل") + "…",
+                        fontSize = 13.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    if (pct >= 0) {
+                        LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                }
+                is AppViewModel.UpdateState.Ready -> {
+                    Text(I18n.t("التنزيل خلص — دوس تثبيت"), fontSize = 13.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { vm.installUpdate() }) { Text(I18n.t("تثبيت")) }
+                        TextButton(onClick = { vm.dismissUpdate() }) { Text(I18n.t("لاحقًا")) }
+                    }
+                }
+                is AppViewModel.UpdateState.Failed -> {
+                    Text(state.message, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { vm.startUpdate() }) { Text(I18n.t("تاني")) }
+                        TextButton(onClick = { vm.dismissUpdate() }) { Text(I18n.t("لاحقًا")) }
+                    }
+                }
+                is AppViewModel.UpdateState.None -> Unit
+            }
+        }
     }
 }
 

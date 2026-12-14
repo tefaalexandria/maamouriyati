@@ -78,3 +78,28 @@ app/src/main/java/com/maamouriyati/app/
 ## الترخيص
 
 MIT — شوف [LICENSE](LICENSE).
+
+## بناء نسخة الإصدار (Release)
+
+```bash
+export JAVA_HOME=/path/to/jdk17
+export ANDROID_HOME=/path/to/android-sdk    # platform 34 + build-tools 34
+./gradlew :app:assembleRelease
+```
+
+- الملف الناتج: `app/build/outputs/apk/release/app-release.apk`.
+- التوقيع بيقرأ من `keystore.properties` في جذر المشروع (مش مرفوع في الريبو):
+  `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
+- **GeckoView**: شاشة الدخول على بوابة الفاتورة الإلكترونية بتستخدم محرك GeckoView
+  (محرك فايرفوكس) لأن WebView بتاع النظام مش بيرسم صفحة البوابة على بعض الأجهزة.
+  المكتبة بتتحمّل من `maven.mozilla.org` (معرّفة في `settings.gradle.kts`)، والنسخة
+  الحالية arm64 فقط (`abiFilters`)، وده اللي بيخلي حجم الـAPK حوالي 81 ميجا.
+- **T TAX**: الدخول بيحصل جوه صفحة البوابة، والتطبيق بيقرا `access_token` من لينك
+  الرجوع (`https://invoicing.eta.gov.eg/login#access_token=…`)، وبعدها بيجيب بيانات
+  الممول من `https://api-portal.invoicing.eta.gov.eg/api/v1/taxpayers/core/{rin}`.
+  مفيش كلمة مرور ولا توكن بيتخزنوا على الجهاز.
+
+## موديول تجريبي
+
+`geckotest/` تطبيق منفصل صغير (شاشة واحدة) بيستخدم GeckoView لاختبار رسم صفحة
+البوابة على جهاز معيّن. مش جزء من التطبيق ومش بيتبني مع `:app`.

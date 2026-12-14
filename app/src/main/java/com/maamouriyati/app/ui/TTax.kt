@@ -1,10 +1,8 @@
 package com.maamouriyati.app.ui
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
-import android.os.Build
-import androidx.compose.foundation.Image
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,224 +11,265 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.maamouriyati.app.data.EtaApi
+import com.maamouriyati.app.data.EtaIdentity
+import com.maamouriyati.app.data.EtaLookup
 import com.maamouriyati.app.data.EtaPortal
 import com.maamouriyati.app.data.I18n
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.nio.ByteBuffer
+import java.util.UUID
 
 /**
- * T TAX — الدخول على بوابة الضرائب بحساب الممول وسحب بيانات إقراراته.
- * النسخة الحالية: حساب واحد، والكابتشا بيكتبها المستخدم بنفسه.
+ * T TAX — الدخول على بوابة الفاتورة الإلكترونية وجلب بيانات الممول.
+ *
+ * الفلو المباشر: صفحة الدخول → POST بالحقول المخفية → اختيار الممول لو ظهرت →
+ * إعادة طلب authorize على نفس الجلسة → التوكن من لينك الرجوع.
+ * بعد الدخول: رقم التسجيل → /api/v1/taxpayers/core/{rin} → كل الحقول بأسماء عربية.
  */
 @Composable
 fun TTaxScreen(vm: AppViewModel) {
     val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
 
-    var user by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
-    var page by remember { mutableStateOf<EtaPortal.LoginPage?>(null) }
-    var captchaBmp by remember { mutableStateOf<Bitmap?>(null) }
-    var captcha by remember { mutableStateOf("") }
-    var cookies by remember { mutableStateOf("") }
-    var declarations by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
+    var token by remember { mutableStateOf<EtaIdentity.Token?>(null) }
+    var showGecko by remember { mutableStateOf(false) }
+    var report by remember { mutableStateOf("") }
+
     var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
     var failed by remember { mutableStateOf(false) }
-    var captchaProblem by remember { mutableStateOf("") }
 
-    /** رسالة واضحة بدل مربع مكسور: كل سبب فشل ليه كلام مفهوم. */
-    fun reasonText(r: EtaPortal.Result<*>): String = when (r) {
-        is EtaPortal.Result.NoNetwork -> I18n.t("محتاج نت")
-        is EtaPortal.Result.Failed -> when {
-            r.reason.startsWith("http-404") -> I18n.t("البوابة رجعت صفحة مش موجودة (404)")
-            r.reason.startsWith("http-5") -> I18n.t("البوابة فيها مشكلة دلوقتي (" + r.reason.removePrefix("http-") + ")")
-            r.reason.startsWith("http-") -> I18n.t("البوابة رجعت خطأ (" + r.reason.removePrefix("http-") + ")")
-            r.reason == "not-image" -> I18n.t("البوابة رجعت رد مش صورة")
-            r.reason == "no-form" -> I18n.t("صفحة الدخول اتغيرت — مش لاقي فورم الدخول")
-            r.reason == "empty" -> I18n.t("الصورة رجعت فاضية")
-            else -> I18n.t("مشكلة في الاتصال بالبوابة")
+    var trn by remember { mutableStateOf("") }
+    var fields by remember { mutableStateOf(listOf<EtaPortal.Field>()) }
+    var fieldsUrl by remember { mutableStateOf("") }
+    var copied by remember { mutableStateOf("") }
+    var addedClient by remember { mutableStateOf(false) }
+
+    fun fieldValue(label: String): String =
+        fields.firstOrNull { it.label == label }?.value.orEmpty()
+
+    /** بيضيف الممول اللي اتجاب من البوابة كعميل في قايمة المكتب. */
+    fun addAsClient() {
+        val number = EtaLookup.normalize(trn)
+        if (number.isBlank() || fields.isEmpty()) {
+            note = I18n.t("اجلب بيانات الممول الأول")
+            failed = true
+            return
         }
-        is EtaPortal.Result.Ok -> ""
-    }
-
-    fun decodeCaptcha(bytes: ByteArray): Bitmap? = try {
-        if (Build.VERSION.SDK_INT >= 28) {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes)))
+        val existing = vm.repo.clients().firstOrNull {
+            EtaLookup.normalize(it.taxNo) == number && number.isNotBlank()
+        }
+        if (existing != null) {
+            note = I18n.t("العميل موجود بالفعل: ") + existing.name
+            failed = true
+            return
+        }
+        val name = fieldValue(I18n.t("الاسم (عربي)"))
+            .ifBlank { fieldValue(I18n.t("الاسم (إنجليزي)")) }
+            .ifBlank { number }
+        val governorate = fieldValue(I18n.t("المحافظة"))
+        val addressLine = fieldValue(I18n.t("العنوان"))
+        val address = listOf(addressLine, governorate).filter { it.isNotBlank() }.joinToString(" - ")
+        val saved = vm.repo.saveClient(
+            com.maamouriyati.app.data.Client(
+                name = name,
+                taxNo = number,
+                phone = fieldValue(I18n.t("التليفون")),
+                address = address
+            )
+        )
+        if (saved > 0) {
+            addedClient = true
+            vm.bump()
+            note = I18n.t("تمت إضافة العميل: ") + name
+            failed = false
         } else {
-            @Suppress("DEPRECATION")
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            note = I18n.t("مش قادر أضيف العميل — جرّب تاني")
+            failed = true
         }
-    } catch (e: Exception) {
-        null
     }
 
-    /**
-     * البوابة بترجّع صورة 200×70 سودا وعليها علامة X حمرا (لونين بس) لما الطلب
-     * مرفوض أو لما نفس قيمة الكابتشا تتحاول تاني. الصورة الحقيقية فيها عشرات الألوان.
-     */
-    fun looksRejected(bmp: Bitmap): Boolean {
-        val colors = HashSet<Int>()
-        var x = 0
-        while (x < bmp.width) {
-            var y = 0
-            while (y < bmp.height) {
-                colors.add(bmp.getPixel(x, y))
-                if (colors.size > 3) return false
-                y += 5
-            }
-            x += 5
-        }
-        return colors.size <= 2
+    fun copy(label: String, value: String) {
+        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText(label, value))
+        copied = label
     }
 
-    /** بيجيب صفحة دخول جديدة (وبالتالي قيمة كابتشا جديدة) وبعدها الصورة. */
-    fun loadCaptcha(silent: Boolean = false) {
+    fun fetchTaxpayer() {
+        val t = token
+        if (t == null) {
+            note = I18n.t("محتاج تدخل الأول")
+            failed = true
+            return
+        }
+        val number = EtaLookup.normalize(trn)
+        if (number.length < 6) {
+            note = I18n.t("اكتب رقم تسجيل صحيح")
+            failed = true
+            return
+        }
         if (busy) return
-        busy = true; failed = false; captchaProblem = ""
-        if (!silent) note = I18n.t("بيفتح صفحة الدخول...")
+        busy = true; failed = false
+        fields = emptyList(); copied = ""; addedClient = false
+        note = I18n.t("بجيب بيانات الممول من البوابة...")
         scope.launch {
-            var lastReason = ""
-            var done = false
-            // محاولتين: لو الصورة رجعت "مرفوضة" بنجرب جلسة جديدة مرة واحدة.
-            for (attempt in 1..2) {
-                when (val r = withContext(Dispatchers.IO) { EtaPortal.fetchLoginPage() }) {
+            try {
+                val res = withContext(Dispatchers.IO) { EtaApi.taxpayerFields(number, t) }
+                when (res) {
                     is EtaPortal.Result.Ok -> {
-                        page = r.value
-                        when (val cap = withContext(Dispatchers.IO) { EtaPortal.fetchCaptcha(r.value) }) {
-                            is EtaPortal.Result.Ok -> {
-                                val bmp = withContext(Dispatchers.Default) { decodeCaptcha(cap.value) }
-                                if (bmp == null) {
-                                    lastReason = I18n.t("الصورة اللي رجعت مش مقروءة")
-                                } else if (looksRejected(bmp)) {
-                                    lastReason = I18n.t("البوابة رفضت طلب الصورة")
-                                } else {
-                                    captchaBmp = bmp
-                                    captcha = ""
-                                    note = I18n.t("اكتب الحروف اللي في الصورة")
-                                    done = true
-                                }
-                            }
-                            else -> lastReason = reasonText(cap)
-                        }
+                        fields = res.value
+                        fieldsUrl = EtaIdentity.API_BASE + "/api/v1/taxpayers/core/" + number
+                        note = I18n.t("بيانات الممول اتجابت من البوابة")
                     }
-                    else -> lastReason = reasonText(r)
+                    is EtaPortal.Result.Failed -> {
+                        note = I18n.t("مش قادر أجيب بيانات الممول: ") + res.reason
+                        failed = true
+                    }
+                    EtaPortal.Result.NoNetwork -> {
+                        note = I18n.t("محتاج نت")
+                        failed = true
+                    }
                 }
-                if (done) break
-                if (attempt == 1) withContext(Dispatchers.IO) { kotlinx.coroutines.delay(700) }
-            }
-            if (!done) {
-                captchaBmp = null
-                captchaProblem = if (lastReason.isBlank()) I18n.t("مقدرتش أجيب صورة الكابتشا") else lastReason
-                note = captchaProblem
+            } catch (e: Throwable) {
+                note = I18n.t("حصلت مشكلة غير متوقعة — جرّب تاني")
                 failed = true
+            } finally {
+                busy = false
             }
-            busy = false
         }
     }
 
-    fun doLogin() {
-        val p = page ?: return
-        if (busy) return
-        if (user.isBlank() || pass.isBlank()) { note = I18n.t("اكتب اسم المستخدم وكلمة المرور"); failed = true; return }
-        if (captcha.trim().length != 4) { note = I18n.t("الكابتشا ٤ حروف"); failed = true; return }
-        busy = true; failed = false; note = I18n.t("بيدخل على البوابة...")
-        scope.launch {
-            val res = withContext(Dispatchers.IO) { EtaPortal.login(p, user.trim(), pass, captcha.trim()) }
-            when (res) {
-                is EtaPortal.Login.Success -> {
-                    cookies = res.cookies.ifBlank { p.cookies }
-                    note = I18n.t("دخل. بيسحب بيانات الإقرارات...")
-                    val d = withContext(Dispatchers.IO) { EtaPortal.fetchDeclarations(cookies) }
-                    when (d) {
-                        is EtaPortal.Result.Ok -> {
-                            declarations = d.value
-                            note = if (d.value.isBlank()) I18n.t("الصفحة رجعت فاضية") else I18n.t("وصلت صفحة الإقرارات")
-                        }
-                        else -> {
-                            note = I18n.t("الدخول نجح بس سحب الإقرارات فشل: ") + reasonText(d)
-                            failed = true
-                        }
-                    }
-                }
-                EtaPortal.Login.CaptchaWrong -> {
-                    note = I18n.t("الكابتشا غلط. بجيب صورة جديدة...")
-                    failed = true
-                    busy = false
-                    loadCaptcha(silent = true)
-                    return@launch
-                }
-                EtaPortal.Login.BadCredentials -> { note = I18n.t("اسم المستخدم أو كلمة المرور مرفوضة"); failed = true }
-                else -> { note = I18n.t("الدخول فشل"); failed = true }
-            }
-            busy = false
-        }
+    if (showGecko) {
+        PortalGeckoDialog(
+            onToken = { t, log ->
+                token = t
+                report = log
+                showGecko = false
+                note = I18n.t("تم الدخول على البوابة. اكتب رقم التسجيل واطلب بيانات الممول.")
+                failed = false
+            },
+            onClose = { showGecko = false }
+        )
+        return
     }
 
     Screen(title = I18n.t("T TAX — بوابة الضرائب"), onBack = { vm.back() }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
-            SectionCard(I18n.t("حساب الممول")) {
+
+            SectionCard(I18n.t("حساب بوابة الفاتورة الإلكترونية")) {
                 Text(
-                    I18n.t("بيانات الدخول بتتبعت لبوابة مصلحة الضرائب بس، ومش بتتخزن في التطبيق في النسخة دي."),
+                    I18n.t("الدخول بيحصل جوه صفحة البوابة نفسها (محرك GeckoView). تكتب إيميلك وكلمة المرور وتختار الممول لو ظهرت شاشته. التطبيق مش بيحفظ الإيميل ولا كلمة المرور."),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = { showGecko = true },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (token == null) I18n.t("دخول على البوابة") else I18n.t("دخول من جديد"))
+                }
+                if (token != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        I18n.t("تم الدخول على البوابة. اكتب رقم التسجيل واطلب بيانات الممول."),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                if (report.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(
+                        onClick = { copy(I18n.t("تقرير المحاولة"), report) },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            if (copied == I18n.t("تقرير المحاولة")) I18n.t("اتنسخ") else I18n.t("انسخ تقرير المحاولة"),
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+                val vInfo = remember {
+                    try {
+                        val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+                        "v" + pi.versionName + " (" + pi.versionCode + ")"
+                    } catch (e: Throwable) { "" }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(vInfo, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            Spacer(Modifier.height(10.dp))
+            SectionCard(I18n.t("بيانات الممول")) {
+                Text(
+                    I18n.t("اكتب رقم التسجيل اللي عايز بياناته. محتاج تدخل الأول عشان البوابة ترجّع البيانات."),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
-                TField(I18n.t("اسم المستخدم"), user, { user = it })
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = pass,
-                    onValueChange = { pass = it },
-                    label = { Text(I18n.t("كلمة المرور")) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth()
+                TField(
+                    I18n.t("رقم التسجيل المطلوب الحصول على بياناته"),
+                    trn,
+                    { trn = it },
+                    keyboardType = KeyboardType.Number
                 )
-                Spacer(Modifier.height(10.dp))
-                Button(onClick = { loadCaptcha() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text(I18n.t("افتح صفحة الدخول"))
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = { fetchTaxpayer() },
+                    enabled = !busy && token != null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (busy) I18n.t("بجيب...") else I18n.t("جلب بيانات الممول"))
                 }
-            }
 
-            Spacer(Modifier.height(10.dp))
-            SectionCard(I18n.t("الكابتشا")) {
-                val bmp = captchaBmp
-                if (bmp != null) {
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = I18n.t("صورة الكابتشا"),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().height(90.dp)
-                    )
-                } else {
-                    Text(
-                        if (captchaProblem.isNotBlank()) captchaProblem else I18n.t("دوس «افتح صفحة الدخول» الأول عشان تظهر الصورة"),
-                        fontSize = 12.sp,
-                        color = if (captchaProblem.isNotBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                TField(I18n.t("الحروف الأربعة"), captcha, { captcha = it.uppercase().take(4) })
-                Spacer(Modifier.height(8.dp))
-                Button(onClick = { doLogin() }, enabled = !busy && bmp != null, modifier = Modifier.fillMaxWidth()) {
-                    Text(I18n.t("ادخل"))
-                }
-                Spacer(Modifier.height(6.dp))
-                TextButton(onClick = { loadCaptcha(silent = true) }, enabled = !busy) {
-                    Text(I18n.t("صورة تانية"))
-                }
-                if (busy) {
-                    Spacer(Modifier.height(4.dp))
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                if (fields.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    HorizontalDivider()
+                    Spacer(Modifier.height(8.dp))
+                    fields.forEach { f ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                f.label + ":",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(f.value, fontSize = 12.sp, modifier = Modifier.weight(1.5f))
+                            TextButton(
+                                onClick = { copy(f.label, f.value) },
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                            ) {
+                                Text(
+                                    if (copied == f.label) I18n.t("اتنسخ") else I18n.t("انسخ"),
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = { addAsClient() },
+                        enabled = !addedClient,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (addedClient) I18n.t("العميل اتضاف") else I18n.t("أضيفه كعميل"))
+                    }
+                    if (fieldsUrl.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(fieldsUrl, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
 
@@ -239,22 +278,11 @@ fun TTaxScreen(vm: AppViewModel) {
                 Text(
                     note,
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
                     color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
             }
 
-            if (declarations.isNotBlank()) {
-                Spacer(Modifier.height(10.dp))
-                SectionCard(I18n.t("صفحة الإقرارات")) {
-                    Text(
-                        I18n.t("دي الصفحة اللي رجعت من البوابة زي ما هي — لسه محتاجة تأكيد على حساب حقيقي."),
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(declarations.take(4000), fontSize = 10.sp)
-                }
-            }
             Spacer(Modifier.height(24.dp))
         }
     }

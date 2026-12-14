@@ -2,15 +2,19 @@ package com.maamouriyati.app.ui
 
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,7 +24,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,17 +52,14 @@ fun AboutScreen(vm: AppViewModel) {
         checking = true
         result = ""
         newer = null
-        Thread {
-            val tag = Updater.latestTag()
-            Handler(Looper.getMainLooper()).post {
-                checking = false
-                when {
-                    tag == null -> result = I18n.t("مش قادر أتأكد من التحديث. اتأكد من الإنترنت وجرّب تاني.")
-                    Updater.isNewer(tag, version) -> newer = tag
-                    else -> result = I18n.t("أنت على آخر نسخة") + " (" + tag + ")"
-                }
+        vm.checkUpdateNow { tag ->
+            checking = false
+            when {
+                tag == null -> result = I18n.t("مش قادر أتأكد من التحديث. اتأكد من الإنترنت وجرّب تاني.")
+                Updater.isNewer(tag, version) -> newer = tag
+                else -> result = I18n.t("أنت على آخر نسخة") + " (" + tag + ")"
             }
-        }.apply { isDaemon = true }.start()
+        }
     }
 
     Screen(title = I18n.t("عن التطبيق"), onBack = { vm.back() }) { pad ->
@@ -66,9 +70,39 @@ fun AboutScreen(vm: AppViewModel) {
                 .verticalScroll(rememberScrollState())
                 .padding(12.dp)
         ) {
-            SectionCard(I18n.t("بيانات التطبيق")) {
-                InfoRow(I18n.t("اسم التطبيق"), I18n.t("مأمورياتي"))
-                InfoRow(I18n.t("رقم النسخة"), version.ifBlank { "-" })
+            // الهوية: لوجو، اسم التطبيق، ورقم الإصدار تحته مباشرة
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        painter = painterResource(com.maamouriyati.app.R.drawable.about_logo),
+                        contentDescription = null,
+                        modifier = Modifier.size(96.dp)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(I18n.t("مأمورياتي"), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        I18n.t("الإصدار") + " " + version.ifBlank { "-" },
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            SectionCard(I18n.t("بيانات المطوّر")) {
+                InfoRow(I18n.t("تصميم"), I18n.t("المحاسب القانوني أحمد توفيق"))
+                InfoRow(I18n.t("المكان"), I18n.t("الإسكندرية"))
+                InfoRow(I18n.t("موبايل"), "01270180195")
+                LinkRow(I18n.t("الإيميل"), "ebnalex@gmail.com", "mailto:ebnalex@gmail.com")
+                LinkRow("GitHub", "github.com/tefaalexandria", "https://github.com/tefaalexandria")
             }
             Spacer(Modifier.height(10.dp))
             SectionCard(I18n.t("التحديثات")) {
@@ -98,9 +132,9 @@ fun AboutScreen(vm: AppViewModel) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Button(
-                        onClick = { Links.open(ctx, Updater.RELEASES_URL) },
+                        onClick = { vm.startUpdate() },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(I18n.t("تحميل النسخة الجديدة")) }
+                    ) { Text(I18n.t("نزّل وثبّت النسخة الجديدة")) }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -128,24 +162,4 @@ fun AboutScreen(vm: AppViewModel) {
             Spacer(Modifier.height(24.dp))
         }
     }
-}
-
-/** رسالة «فيه نسخة جديدة» اللي بتظهر لوحدها عند فتح التطبيق. */
-@Composable
-fun UpdateDialog(tag: String, onDismiss: () -> Unit) {
-    val ctx = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(I18n.t("فيه نسخة جديدة")) },
-        text = { Text(tag, fontSize = 15.sp) },
-        confirmButton = {
-            TextButton(onClick = {
-                Links.open(ctx, Updater.RELEASES_URL)
-                onDismiss()
-            }) { Text(I18n.t("تحميل النسخة الجديدة")) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(I18n.t("لاحقًا")) }
-        }
-    )
 }

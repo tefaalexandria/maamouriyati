@@ -753,7 +753,7 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
             Spacer(Modifier.height(10.dp))
             SectionCard(I18n.t("T TAX — بوابة الضرائب")) {
                 Text(
-                    I18n.t("الدخول على بوابة الخدمات الضريبية بحساب الممول وسحب بيانات إقراراته."),
+                    I18n.t("الدخول على بوابة الخدمات الضريبية بحساب الممول، وجلب بيانات الممول برقم التسجيل."),
                     fontSize = 12.sp
                 )
                 Spacer(Modifier.height(10.dp))

@@ -14,9 +14,10 @@ android {
         applicationId = "com.maamouriyati.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.0.9"
+        versionCode = 36
+        versionName = "1.3.1"
         resourceConfigurations += listOf("ar", "en")
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     signingConfigs {
@@ -62,6 +63,7 @@ android {
     }
 
     packaging {
+        jniLibs { useLegacyPackaging = true }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
@@ -69,6 +71,7 @@ android {
 }
 
 dependencies {
+    implementation("org.mozilla.geckoview:geckoview-omni:128.0.20240704121409")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")

@@ -34,8 +34,14 @@ jobs:
       - name: Build test APK from source (debug, no T TAX portal)
         run: |
           set -euo pipefail
-          chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace :app:assembleDebug
+          for u in https://services.gradle.org https://downloads.gradle.org https://dl.google.com https://repo.maven.apache.org https://maven.mozilla.org https://plugins.gradle.org; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$u" || true)
+            echo "PROBE $u -> ${code:-fail}"
+          done
+          if command -v gradle >/dev/null 2>&1; then GR="gradle"; else chmod +x ./gradlew; GR="./gradlew"; fi
+          echo "using $GR"
+          $GR --version || true
+          $GR --no-daemon --stacktrace :app:assembleDebug
           mkdir -p apk ci/out
           cp app/build/outputs/apk/debug/app-debug.apk apk/maamouriyati-1.3.2-test-x86_64.apk
           ls -l apk

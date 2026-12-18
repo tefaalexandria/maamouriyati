@@ -322,14 +322,43 @@ jobs:
             {
              "op": "tap",
              "labels": [
+              "\u0627\u0641\u062a\u062d T TAX"
+             ],
+             "name": "07_ttax_stub",
+             "wait": 3
+            },
+            {
+             "op": "back",
+             "name": "08_back_settings"
+            },
+            {
+             "op": "tap",
+             "labels": [
               "\u0639\u0646 \u0627\u0644\u062a\u0637\u0628\u064a\u0642",
               "\u0639\u0646 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062c"
              ],
-             "name": "07_about"
+             "name": "09_about"
             }
            ]
           }
           CONFIGEOF
+          cat > ci/run.sh <<'RUNEOF'
+          set -x
+          adb shell getprop ro.build.version.release
+          adb shell pm list packages -3 | sort > /tmp/before.txt || true
+          adb install -r apk/*.apk
+          adb shell pm list packages -3 | sort > /tmp/after.txt || true
+          APP_PKG=$(comm -13 /tmp/before.txt /tmp/after.txt | sed 's/package://' | head -1)
+          export APP_PKG
+          echo "discovered package: $APP_PKG"
+          export APP_CONFIG="$(cat ci/config.json)"
+          python3 ci/drive.py || true
+          adb logcat -d -v time > ci/out/logcat.txt || true
+          adb shell dumpsys activity exit-info "$APP_PKG" > ci/out/exit-info.txt 2>&1 || true
+          adb shell dumpsys package "$APP_PKG" | grep -E 'versionName|versionCode' > ci/out/version.txt 2>&1 || true
+          ls -l ci/out
+          RUNEOF
+          chmod +x ci/run.sh
           python3 -m py_compile ci/drive.py
           cat ci/config.json
 
@@ -349,20 +378,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
-            set -x
-            adb shell getprop ro.build.version.release
-            adb shell pm list packages -3 | sort > /tmp/before.txt || true
-            adb install -r apk/*.apk
-            adb shell pm list packages -3 | sort > /tmp/after.txt || true
-            APP_PKG=$(comm -13 /tmp/before.txt /tmp/after.txt | sed 's/package://' | head -1)
-            export APP_PKG
-            echo "discovered package: $APP_PKG"
-            export APP_CONFIG="$(cat ci/config.json)"
-            python3 ci/drive.py || true
-            adb logcat -d -v time > ci/out/logcat.txt || true
-            adb shell dumpsys activity exit-info "$APP_PKG" > ci/out/exit-info.txt 2>&1 || true
-            adb shell dumpsys package "$APP_PKG" | grep -E 'versionName|versionCode' > ci/out/version.txt 2>&1 || true
-            ls -l ci/out
+            bash ci/run.sh
 
       - name: Job summary
         if: always()

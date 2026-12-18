@@ -15,9 +15,9 @@ android {
         minSdk = 24
         targetSdk = 34
         versionCode = 37
-        versionName = "1.3.2"
+        versionName = "1.3.2-test"
         resourceConfigurations += listOf("ar", "en")
-        ndk { abiFilters += listOf("arm64-v8a") }
+        ndk { abiFilters += listOf("x86_64") }
     }
 
     signingConfigs {
@@ -71,7 +71,6 @@ android {
 }
 
 dependencies {
-    implementation("org.mozilla.geckoview:geckoview-omni:128.0.20240704121409")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")

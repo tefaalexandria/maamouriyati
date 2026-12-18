@@ -40,7 +40,6 @@ fun TTaxScreen(vm: AppViewModel) {
     val ctx = LocalContext.current
 
     var token by remember { mutableStateOf<EtaIdentity.Token?>(null) }
-    var showGecko by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf("") }
 
     var busy by remember { mutableStateOf(false) }
@@ -147,37 +146,22 @@ fun TTaxScreen(vm: AppViewModel) {
         }
     }
 
-    if (showGecko) {
-        PortalGeckoDialog(
-            onToken = { t, log ->
-                token = t
-                report = log
-                showGecko = false
-                note = I18n.t("تم الدخول على البوابة. اكتب رقم التسجيل واطلب بيانات الممول.")
-                failed = false
-            },
-            onClose = { showGecko = false }
-        )
-        return
-    }
-
     Screen(title = I18n.t("T TAX — بوابة الضرائب"), onBack = { vm.back() }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
 
             SectionCard(I18n.t("حساب بوابة الفاتورة الإلكترونية")) {
                 Text(
-                    I18n.t("الدخول بيحصل جوه صفحة البوابة نفسها (محرك GeckoView). تكتب إيميلك وكلمة المرور وتختار الممول لو ظهرت شاشته. التطبيق مش بيحفظ الإيميل ولا كلمة المرور."),
+                    I18n.t("الدخول بيحصل جوه صفحة البوابة نفسها. تكتب إيميلك وكلمة المرور وتختار الممول لو ظهرت شاشته. التطبيق مش بيحفظ الإيميل ولا كلمة المرور."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = { showGecko = true },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (token == null) I18n.t("دخول على البوابة") else I18n.t("دخول من جديد"))
-                }
+                Text(
+                    I18n.t("نسخة الاختبار دي مش فيها شاشة البوابة (GeckoView). الباقي زي ما هو."),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.error
+                )
                 if (token != null) {
                     Spacer(Modifier.height(6.dp))
                     Text(

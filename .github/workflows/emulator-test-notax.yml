@@ -178,6 +178,12 @@ jobs:
               log(("PASS " if ok else "FAIL ") + name + (" :: " + note if note else ""))
 
 
+          def scroll_down(n=1):
+              for _ in range(n):
+                  adb("shell", "input", "swipe", "540", "1750", "540", "850", "350")
+                  time.sleep(2)
+
+
           def signature():
               return "|".join(texts(nodes()))
 
@@ -279,6 +285,28 @@ jobs:
                       time.sleep(op.get("wait", 3))
                   shot(name)
                   dump_texts(name)
+              elif kind == "findtap":
+                  labels = op.get("labels", [])
+                  exact = op.get("exact", True)
+                  hit = False
+                  for attempt in range(op.get("max", 6)):
+                      before = signature()
+                      if tap_label(labels, name, exact):
+                          hit = True
+                          time.sleep(op.get("wait", 3))
+                          if signature() != before:
+                              break
+                      log("findtap attempt " + str(attempt) + " not found, scrolling")
+                      scroll_down(1)
+                      dump_texts(name + "_scroll" + str(attempt))
+                  if not hit:
+                      log("MISS " + name + " :: after scrolling")
+                  shot(name)
+                  dump_texts(name)
+              elif kind == "scroll":
+                  scroll_down(op.get("n", 1))
+                  shot(name)
+                  dump_texts(name)
               elif kind == "walk":
                   for k in range(op.get("max", 2)):
                       ns = nodes()
@@ -372,24 +400,25 @@ jobs:
              "name": "06_settings"
             },
             {
-             "op": "tap",
+             "op": "findtap",
              "labels": [
               "\u0627\u0641\u062a\u062d T TAX"
              ],
              "name": "07_ttax_stub",
-             "wait": 3
+             "max": 6
             },
             {
              "op": "back",
              "name": "08_back_settings"
             },
             {
-             "op": "tap",
+             "op": "findtap",
              "labels": [
               "\u0639\u0646 \u0627\u0644\u062a\u0637\u0628\u064a\u0642",
               "\u0639\u0646 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062c"
              ],
-             "name": "09_about"
+             "name": "09_about",
+             "max": 6
             }
            ]
           }

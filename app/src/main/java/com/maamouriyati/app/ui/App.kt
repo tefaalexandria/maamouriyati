@@ -62,6 +62,7 @@ sealed class Scr {
     data object Search : Scr()
     data object Settings : Scr()
     data object About : Scr()
+    data object Privacy : Scr()
     data object TTax : Scr()
 }
 
@@ -134,6 +135,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (android.os.Build.FINGERPRINT.contains("robolectric")) return
         try {
             val ctx = getApplication<Application>()
+            // نسخة المتجر بتتحدّث من المتجر: مفيش فحص ولا شريط تحديث جوه التطبيق
+            if (Updater.isStoreInstall(ctx)) return
             if (!Updater.shouldCheckNow(ctx)) return
             if (!hasNetwork()) return
             Thread {
@@ -260,6 +263,7 @@ fun AppRoot(vm: AppViewModel) {
         is Scr.Search -> SearchScreen(vm)
         is Scr.Settings -> SettingsScreen(vm) { BottomNav(vm, 4) }
         is Scr.About -> AboutScreen(vm)
+        is Scr.Privacy -> PrivacyScreen(vm)
         is Scr.TTax -> TTaxScreen(vm)
     }
     }
@@ -272,6 +276,8 @@ fun AppRoot(vm: AppViewModel) {
  */
 @Composable
 fun UpdateBanner(vm: AppViewModel) {
+    // على نسخة المتجر مفيش شريط تحديث جوه التطبيق
+    if (Updater.isStoreInstall(androidx.compose.ui.platform.LocalContext.current)) return
     val state = vm.update
     if (state is AppViewModel.UpdateState.None) return
     Surface(

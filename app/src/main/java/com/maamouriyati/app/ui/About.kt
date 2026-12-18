@@ -48,6 +48,10 @@ fun AboutScreen(vm: AppViewModel) {
     var newer by remember { mutableStateOf<String?>(null) }
 
     fun check() {
+        if (Updater.isStoreInstall(ctx)) {
+            result = I18n.t("التحديثات بتيجي من المتجر اللي نزّلت منه التطبيق.")
+            return
+        }
         if (checking) return
         checking = true
         result = ""
@@ -107,16 +111,19 @@ fun AboutScreen(vm: AppViewModel) {
             Spacer(Modifier.height(10.dp))
             SectionCard(I18n.t("التحديثات")) {
                 Text(
-                    I18n.t("التطبيق بيدوّر على تحديث لوحده عند الفتح، ولو لقى نسخة أحدث بيقولك. مفيش تحميل ولا تثبيت تلقائي."),
+                    if (Updater.isStoreInstall(ctx)) I18n.t("التحديثات بتيجي من المتجر اللي نزّلت منه التطبيق.")
+                    else I18n.t("التطبيق بيدوّر على تحديث لوحده عند الفتح، ولو لقى نسخة أحدث بيقولك. مفيش تحميل ولا تثبيت تلقائي."),
                     fontSize = 12.sp
                 )
-                Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = { check() },
-                    enabled = !checking,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (checking) I18n.t("بيدوّر...") else I18n.t("ابحث عن تحديث"))
+                if (!Updater.isStoreInstall(ctx)) {
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = { check() },
+                        enabled = !checking,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (checking) I18n.t("بيدوّر...") else I18n.t("ابحث عن تحديث"))
+                    }
                 }
                 if (result.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))

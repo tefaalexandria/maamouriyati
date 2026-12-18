@@ -386,13 +386,20 @@ fun PriorityPicker(value: String, onChange: (String) -> Unit, modifier: Modifier
 /** تحذير واضح لو الإشعارات أو المنبه الدقيق مش مسموحين. */
 @Composable
 fun ReminderPermissionNote(ctx: android.content.Context, modifier: Modifier = Modifier) {
+    // إذن الإشعارات بيتطلب هنا — وقت ما المستخدم بيظبط تذكير — مش عند فتح التطبيق
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     if (!Reminders.canNotify(ctx)) {
+        val canAsk = android.os.Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         Column(modifier.fillMaxWidth()) {
             Text(
                 I18n.t("الإشعارات مقفولة للتطبيق، فالتنبيه مش هيظهر. افتح الإعدادات وفعّل الإشعارات."),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.error
             )
-            TextButton(onClick = { Reminders.openNotificationSettings(ctx) }) { Text(I18n.t("فتح إعدادات الإشعارات")) }
+            TextButton(onClick = {
+                if (canAsk) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else Reminders.openNotificationSettings(ctx)
+            }) { Text(if (canAsk) I18n.t("السماح بالإشعارات") else I18n.t("فتح إعدادات الإشعارات")) }
         }
     } else if (!Reminders.canExact(ctx)) {
         Column(modifier.fillMaxWidth()) {

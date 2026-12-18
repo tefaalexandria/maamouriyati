@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- تحديث من جوه التطبيق: فتح مثبّت أندرويد على الـAPK اللي اتنزّل -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- صلاحية بتضيفها مكتبة الإحصاءات من عندها والتطبيق مش محتاجها -->
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" tools:node="remove" />
 
     <application
         android:hardwareAccelerated="true"
@@ -25,6 +27,12 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Maamouriyati">
+
+        <!-- الإحصاءات مقفولة افتراضيًا، وبتتفتح بس بعد موافقة المستخدم على سياسة الخصوصية -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

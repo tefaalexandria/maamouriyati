@@ -214,6 +214,31 @@ object Updater {
         }
     }
 
+    /**
+     * هل التطبيق متثبت من متجر تطبيقات؟
+     * نسخة المتجر مبتعملش فحص تحديث ومبتعرضش شريط تحديث: المتجر هو اللي بيحدّث.
+     */
+    fun isStoreInstall(ctx: Context): Boolean = try {
+        val installer = if (Build.VERSION.SDK_INT >= 30) {
+            ctx.packageManager.getInstallSourceInfo(ctx.packageName).installingPackageName
+        } else {
+            @Suppress("DEPRECATION")
+            ctx.packageManager.getInstallerPackageName(ctx.packageName)
+        }
+        installer != null && STORE_INSTALLERS.any { it.equals(installer, ignoreCase = true) }
+    } catch (e: Exception) {
+        false
+    }
+
+    /** حزم المتاجر المعروفة. */
+    private val STORE_INSTALLERS = listOf(
+        "com.huawei.appmarket",
+        "com.android.vending",
+        "com.xiaomi.market",
+        "com.sec.android.app.samsungapps",
+        "com.amazon.venezia"
+    )
+
     /** هل مسموح للتطبيق يفتح مثبّت الحزم؟ */
     fun canInstall(ctx: Context): Boolean = try {
         if (Build.VERSION.SDK_INT >= 26) ctx.packageManager.canRequestPackageInstalls() else true

@@ -650,6 +650,38 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                 }
             }
             Spacer(Modifier.height(10.dp))
+            SectionCard(I18n.t("الخصوصية")) {
+                Text(
+                    I18n.t("بياناتك بتتخزن على جهازك بس. الإحصاءات (Firebase) بتتبعت لجوجل بعد موافقتك، وتقدر توقفها من هنا في أي وقت."),
+                    fontSize = 12.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = Privacy.analyticsOn(ctx),
+                        onClick = { Privacy.setAnalyticsOn(ctx, true); vm.bump() },
+                        label = { Text(I18n.t("الإحصاءات مفعّلة"), fontSize = 12.sp) }
+                    )
+                    FilterChip(
+                        selected = !Privacy.analyticsOn(ctx),
+                        onClick = { Privacy.setAnalyticsOn(ctx, false); vm.bump() },
+                        label = { Text(I18n.t("الإحصاءات مقفولة"), fontSize = 12.sp) }
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = { vm.go(Scr.Privacy) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(I18n.t("اقرا سياسة الخصوصية كاملة"))
+                }
+                Spacer(Modifier.height(6.dp))
+                TextButton(onClick = {
+                    try {
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Privacy.POLICY_URL)))
+                    } catch (e: Exception) {
+                        message = I18n.t("مش قادر أفتح اللينك")
+                    }
+                }) { Text(Privacy.POLICY_URL, fontSize = 11.sp) }
+            }
+            Spacer(Modifier.height(10.dp))
             SectionCard(I18n.t("النسخ الاحتياطي")) {
                 Text(I18n.t("النسخة ملف zip واحد فيه البيانات كلها + صور المرفقات، وبتترجع على أي تليفون."), fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))

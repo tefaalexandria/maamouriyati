@@ -103,6 +103,11 @@ jobs:
                   root = ET.fromstring(xml)
               except Exception:
                   return out
+              parents = {}
+              for par in root.iter("node"):
+                  for ch in list(par):
+                      if ch.tag == "node":
+                          parents[ch] = par
               for n in root.iter("node"):
                   out.append({
                       "text": (n.get("text") or "").strip(),
@@ -110,6 +115,8 @@ jobs:
                       "cls": n.get("class") or "",
                       "click": n.get("clickable") == "true",
                       "bounds": n.get("bounds") or "",
+                      "el": n,
+                      "parents": parents,
                   })
               return out
 
@@ -122,11 +129,37 @@ jobs:
               return ((x1 + x2) // 2, (y1 + y2) // 2)
 
 
+          def target_bounds(n):
+              el = n["el"]
+              par = n["parents"]
+              cur = el
+              for _ in range(10):
+                  if cur is None:
+                      break
+                  b = cur.get("bounds") or ""
+                  if cur.get("clickable") == "true" and center(b):
+                      return b
+                  cur = par.get(cur)
+              return n["bounds"]
+
+
           def tap_node(n):
-              c = center(n["bounds"])
+              b = target_bounds(n)
+              c = center(b)
               if not c:
                   return False
               adb("shell", "input", "tap", str(c[0]), str(c[1]))
+              log("TAPCOORD " + str(c) + " bounds=" + b)
+              return True
+
+
+          def longpress_node(n):
+              b = target_bounds(n)
+              c = center(b)
+              if not c:
+                  return False
+              adb("shell", "input", "swipe", str(c[0]), str(c[1]), str(c[0]), str(c[1]), "160")
+              log("LONGPRESS " + str(c) + " bounds=" + b)
               return True
 
 
@@ -145,7 +178,17 @@ jobs:
               log(("PASS " if ok else "FAIL ") + name + (" :: " + note if note else ""))
 
 
+          def signature():
+              return "|".join(texts(nodes()))
+
+
           def dump_texts(tag):
+              xml = dump_xml()
+              try:
+                  with open(os.path.join(OUT, tag + ".xml"), "w", encoding="utf-8") as f:
+                      f.write(xml)
+              except Exception:
+                  pass
               ns = nodes()
               t = texts(ns)
               log("TEXTS " + tag + ": " + " | ".join(t)[:1800])
@@ -223,8 +266,17 @@ jobs:
                   if tap_label(ALLOW, name):
                       time.sleep(2)
               elif kind == "tap":
-                  tap_label(op.get("labels", []), name, op.get("exact", True))
+                  before = signature()
+                  hit = tap_label(op.get("labels", []), name, op.get("exact", True))
                   time.sleep(op.get("wait", 3))
+                  if hit and signature() == before:
+                      log("no screen change after tap; retrying with a longer press")
+                      for n in nodes():
+                          t = (n["text"] + " " + n["desc"]).strip()
+                          if any((t == lb) if op.get("exact", True) else (lb in t) for lb in op.get("labels", [])):
+                              longpress_node(n)
+                              break
+                      time.sleep(op.get("wait", 3))
                   shot(name)
                   dump_texts(name)
               elif kind == "walk":

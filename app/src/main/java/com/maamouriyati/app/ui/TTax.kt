@@ -51,6 +51,7 @@ fun TTaxScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     var trn by remember { mutableStateOf("") }
     var savePassword by remember { mutableStateOf(PortalLogin.remember(ctx)) }
     var fields by remember { mutableStateOf(listOf<EtaPortal.Field>()) }
+    var raw by remember { mutableStateOf("") }
     var fieldsUrl by remember { mutableStateOf("") }
     var copied by remember { mutableStateOf("") }
     var addedClient by remember { mutableStateOf(false) }
@@ -74,18 +75,26 @@ fun TTaxScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
             failed = true
             return
         }
-        val name = fieldValue(I18n.t("الاسم (عربي)"))
-            .ifBlank { fieldValue(I18n.t("الاسم (إنجليزي)")) }
+        val card = if (raw.isNotBlank()) EtaApi.card(raw) else EtaApi.TaxpayerCard()
+        val name = card.displayName
+            .ifBlank { fieldValue(I18n.t("الاسم (عربي)")) }
             .ifBlank { number }
-        val governorate = fieldValue(I18n.t("المحافظة"))
-        val addressLine = fieldValue(I18n.t("العنوان"))
-        val address = listOf(addressLine, governorate).filter { it.isNotBlank() }.joinToString(" - ")
+        val address = listOf(card.address, card.governorate).filter { it.isNotBlank() }
+            .joinToString(" - ")
+            .ifBlank { fieldValue(I18n.t("العنوان")) }
         val saved = vm.repo.saveClient(
             com.maamouriyati.app.data.Client(
                 name = name,
                 taxNo = number,
-                phone = fieldValue(I18n.t("التليفون")),
-                address = address
+                phone = card.phone.ifBlank { fieldValue(I18n.t("التليفون")) },
+                address = address,
+                type = card.taxpayerType,
+                mandate = card.taxOffice,
+                activity = card.activity,
+                sector = card.sector,
+                taxStatus = card.status,
+                taxFileNo = card.taxFileNumber,
+                governorate = card.governorate
             )
         )
         if (saved > 0) {
@@ -120,14 +129,15 @@ fun TTaxScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
         }
         if (busy) return
         busy = true; failed = false
-        fields = emptyList(); copied = ""; addedClient = false
+        fields = emptyList(); raw = ""; copied = ""; addedClient = false
         note = I18n.t("بجيب بيانات الممول من البوابة...")
         scope.launch {
             try {
-                val res = withContext(Dispatchers.IO) { EtaApi.taxpayerFields(number, t) }
+                val res = withContext(Dispatchers.IO) { EtaApi.taxpayer(number, t) }
                 when (res) {
                     is EtaPortal.Result.Ok -> {
-                        fields = res.value
+                        fields = res.value.fields
+                        raw = res.value.json
                         fieldsUrl = EtaIdentity.API_BASE + "/api/v1/taxpayers/core/" + number
                         note = I18n.t("بيانات الممول اتجابت من البوابة")
                     }

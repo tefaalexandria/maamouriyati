@@ -198,6 +198,11 @@ fun ClientDetailScreen(vm: AppViewModel, id: Long) {
                 InfoRow(I18n.t("النوع"), I18n.td(client.type))
                 InfoRow(I18n.t("رقم التسجيل (الرقم الضريبي)"), client.taxNo)
                 InfoRow(I18n.t("المأمورية"), client.mandate)
+                if (client.activity.isNotBlank()) InfoRow(I18n.t("النشاط"), client.activity)
+                if (client.sector.isNotBlank()) InfoRow(I18n.t("القطاع"), client.sector)
+                if (client.governorate.isNotBlank()) InfoRow(I18n.t("المحافظة"), client.governorate)
+                if (client.taxStatus.isNotBlank()) InfoRow(I18n.t("الموقف الضريبي"), client.taxStatus)
+                if (client.taxFileNo.isNotBlank()) InfoRow(I18n.t("رقم الملف الضريبي"), client.taxFileNo)
                 InfoRow(I18n.t("نوع الإقرار"), I18n.td(client.declaration))
                 InfoRow(I18n.t("ملاحظات"), client.notes)
                 InfoRow(I18n.t("إجمالي المصروفات"), money(repo.clientTotal(client.id)))
@@ -249,6 +254,11 @@ fun ClientFormScreen(vm: AppViewModel, id: Long) {
     var type by remember { mutableStateOf(existing?.type ?: "") }
     var mandate by remember { mutableStateOf(existing?.mandate ?: "") }
     var declaration by remember { mutableStateOf(existing?.declaration ?: "") }
+    var activity by remember { mutableStateOf(existing?.activity ?: "") }
+    var sector by remember { mutableStateOf(existing?.sector ?: "") }
+    var governorate by remember { mutableStateOf(existing?.governorate ?: "") }
+    var taxStatus by remember { mutableStateOf(existing?.taxStatus ?: "") }
+    var taxFileNo by remember { mutableStateOf(existing?.taxFileNo ?: "") }
     var taxNo by remember { mutableStateOf(existing?.taxNo ?: "") }
     var lookupBusy by remember { mutableStateOf(false) }
     var lookupNote by remember { mutableStateOf("") }
@@ -336,6 +346,16 @@ fun ClientFormScreen(vm: AppViewModel, id: Long) {
             Spacer(Modifier.height(8.dp))
             TField(I18n.t("المأمورية"), mandate, { mandate = it })
             Spacer(Modifier.height(8.dp))
+            TField(I18n.t("النشاط"), activity, { activity = it })
+            Spacer(Modifier.height(8.dp))
+            TField(I18n.t("القطاع"), sector, { sector = it })
+            Spacer(Modifier.height(8.dp))
+            TField(I18n.t("المحافظة"), governorate, { governorate = it })
+            Spacer(Modifier.height(8.dp))
+            TField(I18n.t("رقم الملف الضريبي"), taxFileNo, { taxFileNo = it })
+            Spacer(Modifier.height(8.dp))
+            TField(I18n.t("الموقف الضريبي"), taxStatus, { taxStatus = it })
+            Spacer(Modifier.height(8.dp))
             DropdownField(I18n.t("نوع الإقرار"), DECLARATION_TYPES, declaration, { declaration = it })
             Spacer(Modifier.height(8.dp))
             TField(I18n.t("ملاحظات"), notes, { notes = it }, singleLine = false, minLines = 3)
@@ -348,7 +368,9 @@ fun ClientFormScreen(vm: AppViewModel, id: Long) {
                             id = existing?.id ?: 0,
                             name = name.trim(), phone = phone, nationalId = nid, address = address,
                             email = email, type = type, mandate = mandate, declaration = declaration,
-                            taxNo = taxNo.trim(), notes = notes
+                            taxNo = taxNo.trim(), activity = activity, sector = sector,
+                            governorate = governorate, taxStatus = taxStatus, taxFileNo = taxFileNo,
+                            notes = notes
                         )
                     )
                     vm.bump(); vm.back()

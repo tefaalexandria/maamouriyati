@@ -1,4 +1,4 @@
-name: Verify 1.3.6 (tests, APK, emulator)
+name: Verify build (tests + APK)
 
 # فحص البناء: اختبارات الوحدة + لقطات Robolectric + APK ريليس من غير توقيع.
 # (شغّل المحاكي اتشال: رنر جيت هاب مش بيدي KVM فالمحاكي مش بيقلع — "Timeout waiting for emulator to boot".)

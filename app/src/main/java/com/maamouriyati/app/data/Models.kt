@@ -14,6 +14,16 @@ data class Client(
     val declaration: String = "",
     /** رقم التسجيل الضريبي (RIN) — بيستخدم في الاستعلام من المصلحة. */
     val taxNo: String = "",
+    /** النشاط — من استعلام بوابة الفاتورة الإلكترونية. */
+    val activity: String = "",
+    /** الموقف الضريبي (حالة الممول) — من الاستعلام. */
+    val taxStatus: String = "",
+    /** رقم الملف الضريبي — من الاستعلام. */
+    val taxFileNo: String = "",
+    /** القطاع — من الاستعلام. */
+    val sector: String = "",
+    /** المحافظة — من الاستعلام. */
+    val governorate: String = "",
     val notes: String = "",
     val deletedAt: Long = 0
 )

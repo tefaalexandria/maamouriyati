@@ -483,6 +483,10 @@ internal val EN_MAP: Map<String, String> = mapOf(
     "اكتب رقم التسجيل الأول" to "Enter the registration number first",
     // ---------- T TAX ----------
     "استعلام" to "Inquiry",
+    "القطاع" to "Sector",
+    "المحافظة" to "Governorate",
+    "رقم الملف الضريبي" to "Tax file number",
+    "الموقف الضريبي" to "Tax status",
     "افتح T TAX" to "Open T TAX",
     "الدخول على بوابة الخدمات الضريبية بحساب الممول، وجلب بيانات الممول برقم التسجيل." to "Sign in to the tax e-services portal with the taxpayer's account, and fetch a taxpayer's data by registration number.",
     "حساب الممول" to "Taxpayer account",

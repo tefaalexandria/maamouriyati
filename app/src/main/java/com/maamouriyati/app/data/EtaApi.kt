@@ -89,6 +89,106 @@ object EtaApi {
 
     fun label(key: String): String = LEAF[key] ?: key
 
+
+    /**
+     * بيانات الممول اللي بتتحوّل لكارت عميل مباشرة.
+     * بنقراها من نفس JSON البوابة بمفاتيحها المعروفة، مش من أسماء الحقول المعروضة
+     * (الأسماء دي بتتجمّع وبتتغيّر مع الترجمة، فمكانش ينفع نعتمد عليها في الحفظ).
+     */
+    data class TaxpayerCard(
+        val name: String = "",
+        val nameEn: String = "",
+        val tradeName: String = "",
+        val registrationNumber: String = "",
+        val phone: String = "",
+        val taxOffice: String = "",
+        val taxpayerType: String = "",
+        val sector: String = "",
+        val status: String = "",
+        val taxFileNumber: String = "",
+        val governorate: String = "",
+        val address: String = "",
+        val activity: String = ""
+    ) {
+        /** الاسم اللي بيتحط في كارت العميل. */
+        val displayName: String get() = name.ifBlank { nameEn }
+    }
+
+    /** نتيجة الاستعلام كاملة: JSON الخام + الحقول المعروضة. */
+    data class Taxpayer(val json: String, val fields: List<EtaPortal.Field>)
+
+    fun taxpayer(rin: String, token: EtaIdentity.Token): EtaPortal.Result<Taxpayer> {
+        val path = "/api/v1/taxpayers/core/" + URLEncoder.encode(rin, "UTF-8")
+        return when (val res = EtaIdentity.apiGet(path, token)) {
+            is EtaPortal.Result.Ok -> {
+                val fields = flatten(res.value)
+                if (fields.isEmpty()) EtaPortal.Result.Failed("empty")
+                else EtaPortal.Result.Ok(Taxpayer(res.value, fields))
+            }
+            is EtaPortal.Result.Failed -> res
+            EtaPortal.Result.NoNetwork -> EtaPortal.Result.NoNetwork
+        }
+    }
+
+    /** بيحوّل JSON الممول لكارت جاهز للعميل. أي حقل مش موجود بيرجع فاضي. */
+    fun card(json: String): TaxpayerCard {
+        val o = try {
+            JSONObject(json.trim())
+        } catch (e: Exception) {
+            return TaxpayerCard()
+        }
+        val branch = firstObject(o.optJSONArray("taxPayerBranches"))
+        val addr = branch?.optJSONObject("branchAddress")
+        val activity = firstObject(o.optJSONArray("taxpayerActivities"))
+        val district = o.opt("taxDistrict")
+        return TaxpayerCard(
+            name = text(o, "namePrimaryLang"),
+            nameEn = text(o, "nameSecondaryLang"),
+            tradeName = text(o, "businessTradeName"),
+            registrationNumber = text(o, "registrationNumber"),
+            phone = text(o, "phoneNumber"),
+            taxOffice = when (district) {
+                is JSONObject -> pick(district, "nameSecondaryLang", "namePrimaryLang")
+                is String -> district.trim()
+                else -> ""
+            },
+            taxpayerType = pick(o, "typeSecondaryLang", "typeNamePrimaryLang"),
+            sector = pick(o, "sectorNameSecondaryLang", "sectorNamePrimaryLang"),
+            status = pick(o, "statusSecondaryLang", "statusNamePrimaryLang"),
+            taxFileNumber = text(o, "taxFileNumber"),
+            governorate = pick(addr, "governorateNameSecondaryLang", "governorateNamePrimaryLang"),
+            address = addressLine(addr),
+            activity = pick(activity, "activityTypeNamePrimaryLang", "activityTypeNameSecondaryLang")
+        )
+    }
+
+    private fun firstObject(arr: JSONArray?): JSONObject? =
+        if (arr != null && arr.length() > 0) arr.optJSONObject(0) else null
+
+    private fun text(o: JSONObject?, key: String): String {
+        if (o == null) return ""
+        val raw = o.opt(key) ?: return ""
+        val s = raw.toString().trim()
+        return if (s == "null") "" else s
+    }
+
+    private fun pick(o: JSONObject?, vararg keys: String): String {
+        for (k in keys) {
+            val v = text(o, k)
+            if (v.isNotBlank()) return v
+        }
+        return ""
+    }
+
+    private fun addressLine(addr: JSONObject?): String {
+        val full = pick(addr, "addressNameSecondaryLang", "addressNamePrimaryLang")
+        if (full.isNotBlank()) return full
+        return listOf(text(addr, "streetName2"), text(addr, "buildingNumber"))
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString(" - ")
+    }
+
     /** بيجيب بيانات الممول بالرقم من API البوابة. */
     fun taxpayerFields(rin: String, token: EtaIdentity.Token): EtaPortal.Result<List<EtaPortal.Field>> {
         val path = "/api/v1/taxpayers/core/" + URLEncoder.encode(rin, "UTF-8")

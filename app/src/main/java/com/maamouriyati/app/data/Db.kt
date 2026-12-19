@@ -16,7 +16,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
     }
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE clients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT, national_id TEXT, address TEXT, email TEXT, type TEXT, mandate TEXT, declaration TEXT, tax_no TEXT, notes TEXT, created_at INTEGER, deleted_at INTEGER NOT NULL DEFAULT 0, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE clients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT, national_id TEXT, address TEXT, email TEXT, type TEXT, mandate TEXT, declaration TEXT, tax_no TEXT, activity TEXT, tax_status TEXT, tax_file_no TEXT, sector TEXT, governorate TEXT, notes TEXT, created_at INTEGER, deleted_at INTEGER NOT NULL DEFAULT 0, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE companies(id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, name TEXT NOT NULL, legal_form TEXT, activity TEXT, crn TEXT, tax_no TEXT, address TEXT, founded_at TEXT, contact TEXT, notes TEXT, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, company_id INTEGER REFERENCES companies(id) ON DELETE SET NULL, title TEXT NOT NULL, type TEXT, entity TEXT, start_date TEXT, due_date TEXT, assignee TEXT, status TEXT, priority TEXT, description TEXT, notes TEXT, due_time TEXT, remind_at INTEGER NOT NULL DEFAULT 0, created_at INTEGER, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE steps(id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, title TEXT NOT NULL, description TEXT, date TEXT, time TEXT, status TEXT, place_name TEXT, lat TEXT, lng TEXT, maps_url TEXT, employee_name TEXT, employee_phone TEXT, required_docs TEXT, submitted_docs TEXT, notes TEXT, sort_order INTEGER, skip_reason TEXT, remind_at INTEGER NOT NULL DEFAULT 0, uid TEXT, updated_at INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
@@ -170,6 +170,17 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
             v = 9
         }
 
+        if (v < 10) {
+            // v10: باقي بيانات الممول اللي بترجع من استعلام البوابة، عشان كارت العميل
+            // يبقى فيه النشاط والقطاع والموقف الضريبي ورقم الملف والمحافظة من غير كتابة.
+            db.execSQL("ALTER TABLE clients ADD COLUMN activity TEXT")
+            db.execSQL("ALTER TABLE clients ADD COLUMN tax_status TEXT")
+            db.execSQL("ALTER TABLE clients ADD COLUMN tax_file_no TEXT")
+            db.execSQL("ALTER TABLE clients ADD COLUMN sector TEXT")
+            db.execSQL("ALTER TABLE clients ADD COLUMN governorate TEXT")
+            v = 10
+        }
+
         // مزامنة القوالب المدمجة مع إصدار الـseed الحالي (بتتخطى اللي المستخدم عدّله أو حذفه).
         syncBuiltinTemplates(db)
     }
@@ -302,7 +313,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "maamouriyati.db", null, 
     }
 
     companion object {
-        const val DB_VERSION = 9
+        const val DB_VERSION = 10
 
         /** الجداول اللي بتتزامن: معرّف موحّد ووقت تعديل لكل صف، وعلامة حذف للجداول اللي كانت بتتحذف نهائي. */
         val SYNC_TABLES = listOf(

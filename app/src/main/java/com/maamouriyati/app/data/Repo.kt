@@ -65,6 +65,8 @@ class Repo(context: Context) {
     private fun mapClient(c: Cursor) = Client(
         id = c.l("id"), name = c.s("name"), phone = c.s("phone"), nationalId = Secure.decrypt(c.s("national_id")),
         address = c.s("address"), email = c.s("email"), type = c.s("type"), mandate = c.s("mandate"), declaration = c.s("declaration"), taxNo = Secure.decrypt(c.s("tax_no")),
+        activity = c.s("activity"), taxStatus = c.s("tax_status"), taxFileNo = c.s("tax_file_no"),
+        sector = c.s("sector"), governorate = c.s("governorate"),
         notes = c.s("notes"), deletedAt = c.l("deleted_at")
     )
 
@@ -85,6 +87,11 @@ class Repo(context: Context) {
         cv.put("mandate", c.mandate)
         cv.put("declaration", c.declaration)
         cv.put("tax_no", Secure.encrypt(c.taxNo))
+        cv.put("activity", c.activity)
+        cv.put("tax_status", c.taxStatus)
+        cv.put("tax_file_no", c.taxFileNo)
+        cv.put("sector", c.sector)
+        cv.put("governorate", c.governorate)
         cv.put("notes", c.notes)
         cv.put("created_at", System.currentTimeMillis())
         cv.put("deleted_at", c.deletedAt)

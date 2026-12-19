@@ -482,7 +482,7 @@ internal val EN_MAP: Map<String, String> = mapOf(
     "الخدمة مش بترد دلوقتي. جرّب تاني أو اكتب البيانات بنفسك." to "The service isn't responding now. Try again or type the details yourself.",
     "اكتب رقم التسجيل الأول" to "Enter the registration number first",
     // ---------- T TAX ----------
-    "T TAX — بوابة الضرائب" to "T TAX — Tax portal",
+    "استعلام" to "Inquiry",
     "افتح T TAX" to "Open T TAX",
     "الدخول على بوابة الخدمات الضريبية بحساب الممول، وجلب بيانات الممول برقم التسجيل." to "Sign in to the tax e-services portal with the taxpayer's account, and fetch a taxpayer's data by registration number.",
     "حساب الممول" to "Taxpayer account",

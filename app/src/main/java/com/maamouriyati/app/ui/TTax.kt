@@ -163,7 +163,7 @@ fun TTaxScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
         return
     }
 
-    Screen(title = I18n.t("T TAX — بوابة الضرائب"), onBack = { vm.back() }, bottomBar = bottomBar) { pad ->
+    Screen(title = I18n.t("استعلام"), onBack = { vm.back() }, bottomBar = bottomBar) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
 
             SectionCard(I18n.t("حساب بوابة الفاتورة الإلكترونية")) {

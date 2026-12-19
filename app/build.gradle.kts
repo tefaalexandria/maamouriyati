@@ -21,8 +21,8 @@ android {
         applicationId = "com.maamouriyati.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 41
-        versionName = "1.3.6"
+        versionCode = 42
+        versionName = "1.3.7"
         resourceConfigurations += listOf("ar", "en")
         // الإصدار المنشور arm64 بس. للاختبار على محاكي x86_64: -Pabi=x86_64
         ndk { abiFilters += abis }

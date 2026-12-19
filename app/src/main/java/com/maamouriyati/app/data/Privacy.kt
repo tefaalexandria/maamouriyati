@@ -76,7 +76,7 @@ object Privacy {
 ٣) فحص التحديث
 على نسخة جيت هاب بس، التطبيق بيسأل واجهة إصدارات جيت هاب العامة لو فيه نسخة أحدث: طلب ويب عادي بيوصل عنوان الـIP لجيت هاب ومفيهوش أي بيانات منك. النسخة اللي بتتثبت من متجر التطبيقات مبتعملش الفحص ده، والتحديث بييجي من المتجر نفسه.
 
-٤) T TAX — بوابة الضرائب
+٤) استعلام — بوابة الضرائب
 الشاشة بتفتح بوابة مصلحة الضرائب المصرية (الفاتورة الإلكترونية) جوه محرك متصفح مدمج. إنت اللي بتكتب إيميلك وكلمة المرور في صفحة البوابة نفسها. التطبيق مش بيحفظهم إلا لو إنت علّمت «احفظ كلمة المرور»؛ ساعتها بيتحفظوا مشفّرين بمفتاح جوه Android Keystore على جهازك بس، ومش بيتنقلوا في أي نسخة احتياطية، وتقدر تمسحهم في أي وقت بإلغاء العلامة. لو ضغطت «أضيفه كعميل»، بيتحفظ الاسم ورقم التسجيل والتليفون والعنوان في قايمة عملائك على جهازك بس.
 
 ٥) الصلاحيات: الغرض والطريقة والنطاق
@@ -123,7 +123,7 @@ Google processes the data under the Firebase privacy terms: firebase.google.com/
 3) Update check
 On the GitHub build only, the app asks GitHub's public releases API whether a newer version exists. That is an ordinary web request that carries your IP address to GitHub and nothing from your data. A build installed from an app store does not run this check; the store delivers updates.
 
-4) T TAX — tax portal
+4) Inquiry — tax portal
 This screen opens the Egyptian Tax Authority e-invoicing portal inside an embedded browser engine. You type your email and password on the portal's own page; the app does not save them. If you tap "add as client", the name, registration number, phone and address are saved in your client list on your device only.
 
 5) Permissions: purpose, method and scope

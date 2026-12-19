@@ -3,6 +3,23 @@
 تطبيق أندرويد عربي لإدارة المأموريات والإجراءات الحكومية والضريبية للمحاسبين القانونيين والمحامين.
 بيشتغل أوفلاين بالكامل، وكل البيانات محلية على الجهاز.
 
+## صور من التطبيق
+
+لقطات من جوه التطبيق نفسه ببيانات تجريبية.
+
+| | |
+|---|---|
+| <img src="docs/screenshots/maam-01-home.png" width="230"> | <img src="docs/screenshots/maam-02-tasks.png" width="230"> |
+| الرئيسية | المهام |
+| <img src="docs/screenshots/maam-03-task-detail.png" width="230"> | <img src="docs/screenshots/maam-04-clients.png" width="230"> |
+| تفاصيل المهمة | العملاء |
+| <img src="docs/screenshots/maam-05-client-detail.png" width="230"> | <img src="docs/screenshots/maam-06-expenses.png" width="230"> |
+| كارت العميل | المصروفات |
+| <img src="docs/screenshots/maam-07-templates.png" width="230"> | <img src="docs/screenshots/maam-08-settings.png" width="230"> |
+| القوالب | الإعدادات |
+| <img src="docs/screenshots/maam-09-about.png" width="230"> | <img src="docs/screenshots/maam-10-ttax.png" width="230"> |
+| عن التطبيق | استعلام |
+
 ## الفكرة
 
 المحاسب أو المحامي بيفتح «تاسك» لكل إجراء (فتح ملف ضريبي، تأسيس شركة، رفع دعوى…)،

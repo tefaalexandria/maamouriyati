@@ -1,11 +1,16 @@
 package com.maamouriyati.app
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maamouriyati.app.data.EtaApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /** قراءة بيانات الممول من رد البوابة وتحويلها لكارت عميل كامل. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [33])
 class EtaCardTest {
 
     private val json = """

@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maamouriyati.app.data.Client
 import com.maamouriyati.app.data.I18n
 import com.maamouriyati.app.data.Repo
+import com.maamouriyati.app.data.Secure
 import com.maamouriyati.app.ui.AppViewModel
 import com.maamouriyati.app.ui.ClientDetailScreen
 import com.maamouriyati.app.ui.MaamTheme
@@ -45,6 +46,7 @@ class ClientCardScreenshotTest {
         I18n.en = false
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
         app.deleteDatabase("maamouriyati.db")
+        Secure.useSoftwareKeyForTests()
         val repo = Repo(app)
         clientId = repo.saveClient(
             Client(

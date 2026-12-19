@@ -783,17 +783,6 @@ fun SettingsScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
                 ) { Text(I18n.t("مشاركة ملف Excel (واتساب/درايف)")) }
             }
             Spacer(Modifier.height(10.dp))
-            SectionCard(I18n.t("T TAX — بوابة الضرائب")) {
-                Text(
-                    I18n.t("الدخول على بوابة الخدمات الضريبية بحساب الممول، وجلب بيانات الممول برقم التسجيل."),
-                    fontSize = 12.sp
-                )
-                Spacer(Modifier.height(10.dp))
-                Button(onClick = { vm.go(Scr.TTax) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(I18n.t("افتح T TAX"))
-                }
-            }
-            Spacer(Modifier.height(10.dp))
             SectionCard(I18n.t("إحصائيات")) {
                 InfoRow(I18n.t("العملاء"), stats.clients.toString())
                 InfoRow(I18n.t("الشركات"), stats.companies.toString())

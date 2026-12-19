@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# يجهّز بيئة البناء من الصفر على لينكس (x64): JDK 17 + Gradle 8.7 + Android SDK 34.
+# يجهّز بيئة البناء من الصفر على لينكس (x64): JDK 17 + Gradle 9.9.4 (عن طريق الـwrapper)
+# + Android SDK 37.2 + build-tools 37.0.0. (الترقية لـGeckoView 162 بتحتاج compileSdk 37.2)
 # الاستخدام:  bash setup.sh   ثم   ./gradlew assembleDebug
 set -euo pipefail
 
@@ -13,13 +14,6 @@ if [ ! -x "${ROOT}/jdk/bin/java" ]; then
     "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse"
   mkdir -p "${ROOT}/jdk"
   tar -xzf "$DL/jdk17.tar.gz" -C "${ROOT}/jdk" --strip-components=1
-fi
-
-if [ ! -x "${ROOT}/gradle-8.7/bin/gradle" ]; then
-  echo "== تحميل Gradle 8.7 =="
-  curl -sL --retry 3 -o "$DL/gradle-8.7-bin.zip" "https://services.gradle.org/distributions/gradle-8.7-bin.zip"
-  unzip -q -o "$DL/gradle-8.7-bin.zip" -d "$ROOT"
-  chmod +x "${ROOT}/gradle-8.7/bin/gradle"
 fi
 
 export JAVA_HOME="${ROOT}/jdk"
@@ -39,7 +33,7 @@ fi
 echo "== قبول تراخيص الـSDK وتحميل المنصات =="
 yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --sdk_root="${ANDROID_HOME}" --licenses >/dev/null
 "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --sdk_root="${ANDROID_HOME}" \
-  "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+  "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
 
 echo "sdk.dir=${ANDROID_HOME}" > "$(dirname "$0")/local.properties"
 

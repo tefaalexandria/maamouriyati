@@ -342,7 +342,7 @@ object EtaIdentity {
                 val hHtml = if (hCode in 200..299) String(readAll(home.inputStream), Charsets.UTF_8) else ""
                 home.disconnect()
                 val loggedIn = hHtml.contains("خروج") || hHtml.contains("تسجيل الخروج") ||
-                    hHtml.toLowerCase().contains("logout") || hHtml.contains("SelectTaxpayer")
+                    hHtml.lowercase().contains("logout") || hHtml.contains("SelectTaxpayer")
                 trace.add("home " + hCode + " len=" + hHtml.length + " loggedIn=" + loggedIn +
                     " cookies=" + cookieJarNames())
             }

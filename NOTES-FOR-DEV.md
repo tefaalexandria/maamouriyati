@@ -2,11 +2,12 @@
 
 ## البيئة
 - JDK 17: $HOME/maam/jdk
-- Gradle 8.7: $HOME/maam/gradle-8.7 (وwrapper موجود: ./gradlew)
-- Android SDK: $HOME/maam/android-sdk (platforms;android-34, build-tools;34.0.0)
+- Gradle 9.9.4 عن طريق الـwrapper (./gradlew)
+- Android SDK: $HOME/maam/android-sdk (platforms;android-37.2, build-tools;37.0.0)
 - إعادة البناء من الصفر: `bash setup.sh`
 - البناء: `export JAVA_HOME=$HOME/maam/jdk ANDROID_HOME=$HOME/maam/android-sdk && ./gradlew assembleDebug`
-- الصندوق ١ CPU: أول بناء ~٣-٤ دقايق، والتالي ~٤٠ ثانية. لو أمر معيّن اتقطع بالـtimeout، أعِد نفس الأمر — المهام المكتملة بتتكاش.
+- الصندوق ١ CPU: أول بناء ~٣-٤ دقايق، والتالي ~٤٠ ثانية. لو أمر معيّن اتقطع بالـtimeout، أعِد نفس الأمر — المهام المكتملة بتتكاش. (بعد ترقية GeckoView 162 الـdex/packaging بقى أطول: mergeExtDexRelease محتاج تشغيل متواصل دقيقتين+.)
+- AGP 9.5.3 فيه Kotlin مدمج: ممنوع إضافة بلجن org.jetbrains.kotlin.android. نسخة Kotlin بتتحدد بـclasspath kotlin-gradle-plugin في build.gradle.kts (2.4.21 = نسخة GeckoView 162).
 
 ## انحرافات مقصودة عن مراجعة المستشار
 1. SQLite مباشرة (SQLiteOpenHelper + Repo) بدل Room — KSP كان هيضيف وقت وذاكرة على ١ CPU.

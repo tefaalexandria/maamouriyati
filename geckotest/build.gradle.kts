@@ -2,16 +2,16 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 android {
     namespace = "com.maamouriyati.geckotest"
-    compileSdk = 34
+    compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.maamouriyati.geckotest"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 34
         versionCode = 1
         versionName = "0.1"
@@ -43,12 +43,16 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
     packaging {
         jniLibs { useLegacyPackaging = true }
     }
 }
 
 dependencies {
-    implementation("org.mozilla.geckoview:geckoview-omni:128.0.20240704121409")
+    implementation("org.mozilla.geckoview:geckoview-omni:162.0.20261214154921")
 }

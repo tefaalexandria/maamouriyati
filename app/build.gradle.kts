@@ -2,20 +2,20 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "com.maamouriyati.app"
-    compileSdk = 34
+    compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.maamouriyati.app"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 34
-        versionCode = 37
-        versionName = "1.3.2"
+        versionCode = 38
+        versionName = "1.3.3"
         resourceConfigurations += listOf("ar", "en")
         ndk { abiFilters += listOf("arm64-v8a") }
     }
@@ -48,8 +48,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
     }
     buildFeatures {
         compose = true
@@ -71,7 +73,7 @@ android {
 }
 
 dependencies {
-    implementation("org.mozilla.geckoview:geckoview-omni:128.0.20240704121409")
+    implementation("org.mozilla.geckoview:geckoview-omni:162.0.20261214154921")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")

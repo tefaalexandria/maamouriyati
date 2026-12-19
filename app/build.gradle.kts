@@ -5,6 +5,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// المعماريات اللي بتتحط في الـAPK (افتراضي: arm64 بس)
+val abis: List<String> = (project.findProperty("abi") as String?)
+    ?.split(",")
+    ?.map { it.trim() }
+    ?.filter { it.isNotEmpty() }
+    ?: listOf("arm64-v8a")
+
 android {
     namespace = "com.maamouriyati.app"
     compileSdk = 37
@@ -14,10 +21,11 @@ android {
         applicationId = "com.maamouriyati.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 40
-        versionName = "1.3.5"
+        versionCode = 41
+        versionName = "1.3.6"
         resourceConfigurations += listOf("ar", "en")
-        ndk { abiFilters += listOf("arm64-v8a") }
+        // الإصدار المنشور arm64 بس. للاختبار على محاكي x86_64: -Pabi=x86_64
+        ndk { abiFilters += abis }
     }
 
     signingConfigs {
@@ -40,7 +48,10 @@ android {
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            // بناء من غير توقيع (للاختبار على السيرفر): -Punsigned
+            if (project.findProperty("unsigned") == null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

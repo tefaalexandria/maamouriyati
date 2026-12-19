@@ -17,9 +17,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.maamouriyati.app.data.EtaIdentity
 import com.maamouriyati.app.data.I18n
+import com.maamouriyati.app.data.PortalLogin
+import com.maamouriyati.app.data.SavedLogin
 import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.Autocomplete
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 import java.util.UUID
@@ -41,9 +45,86 @@ private object GeckoRuntimeHolder {
 
     fun get(ctx: Context): GeckoRuntime {
         runtime?.let { return it }
-        val created = GeckoRuntime.create(ctx.applicationContext)
+        // تعبئة فورم الدخول بالحفظ مشتغّلة افتراضيًا، وبنفعّلها صريح عشان
+        // ميبقاش سلوكها معتمد على نسخة المحرك.
+        val settings = GeckoRuntimeSettings.Builder()
+            .loginAutofillEnabled(true)
+            .build()
+        val created = GeckoRuntime.create(ctx.applicationContext, settings)
+        // تخزين الدخول المحفوظ: المحرك بيسأل هنا قبل ما يعبّي فورم الدخول،
+        // وبيسلّم هنا الباسورد اللي المستخدم كتبه وبعت الفورم.
+        created.autocompleteStorageDelegate = PortalStorage(ctx.applicationContext)
         runtime = created
         return created
+    }
+}
+
+/**
+ * وصلة «احفظ كلمة المرور» مع محرك البوابة.
+ *
+ * - [onLoginFetch]: لو المستخدم معلّم التشيك بوكس وفيه دخول محفوظ، بنرجّع
+ *   دخول واحد للمضيف المطلوب، والمحرك بيعبّي بيه الفورم لوحده.
+ * - [onLoginSave]: لما المستخدم يبعت فورم الدخول، المحرك بيسلّمنا اليوزر
+ *   والباسورد، فبنحفظهم مشفّرين — بشرط التشيك بوكس. من غير العلامة مفيش حفظ.
+ * - أي استثناء هنا مبيوصلش للواجهة: الدخول بيكمل عادي.
+ */
+private class PortalStorage(private val app: Context) : Autocomplete.StorageDelegate {
+
+    override fun onLoginFetch(domain: String): GeckoResult<Array<Autocomplete.LoginEntry>> {
+        val none = GeckoResult.fromValue(emptyArray<Autocomplete.LoginEntry>())
+        return try {
+            if (!PortalLogin.isPortalHost(domain)) return none
+            if (!PortalLogin.remember(app)) return none
+            val saved = PortalLogin.load(app) ?: return none
+            if (saved.username.isBlank() || saved.password.isBlank()) return none
+            val entry = Autocomplete.LoginEntry.Builder()
+                .origin("https://" + domain)
+                .username(saved.username)
+                .password(saved.password)
+                .build()
+            GeckoResult.fromValue(arrayOf(entry))
+        } catch (e: Throwable) {
+            none
+        }
+    }
+
+    override fun onLoginSave(login: Autocomplete.LoginEntry) {
+        try {
+            if (!PortalLogin.remember(app)) return
+            val host = PortalLogin.hostOf(login.origin)
+            if (!PortalLogin.isPortalHost(host)) return
+            val user = login.username
+            val pass = login.password
+            if (user.isBlank() || pass.isBlank()) return
+            PortalLogin.save(app, SavedLogin(user, pass, login.origin))
+        } catch (e: Throwable) {
+            // الحفظ فشل: مش بنعمل حاجة، والدخول شغال عادي
+        }
+    }
+}
+
+/**
+ * البوابة بتسأل المحرك «تحفظ الدخول ده؟» عن طريق prompt، ولو مفيش رد
+ * المحرك بيعتبر السؤال مرفوض ومش بيبعت الدخول لـ[PortalStorage]. عشان كده
+ * بنأكد طلب الحفظ هنا، والقرار الحقيقي (يحفظ ولا لأ) في [PortalStorage]
+ * اللي بيقرا التشيك بوكس. باقي الأسئلة بتفضل زي ما كانت: مفيش رد.
+ */
+private class PortalPrompts : GeckoSession.PromptDelegate {
+
+    override fun onLoginSave(
+        session: GeckoSession,
+        request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.LoginSaveOption>
+    ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
+        val option = request.options.firstOrNull() ?: return null
+        return GeckoResult.fromValue(request.confirm(option))
+    }
+
+    override fun onLoginSelect(
+        session: GeckoSession,
+        request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.LoginSelectOption>
+    ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
+        val option = request.options.firstOrNull() ?: return null
+        return GeckoResult.fromValue(request.confirm(option))
     }
 }
 
@@ -128,6 +209,7 @@ fun PortalGeckoDialog(
                                 }
                             }
                             val session = GeckoSession()
+                            session.promptDelegate = PortalPrompts()
                             sessionRef.value = session
                             val view = GeckoView(ctx)
                             val current = arrayOf("")

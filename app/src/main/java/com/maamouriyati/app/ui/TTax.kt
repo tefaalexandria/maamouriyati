@@ -22,6 +22,7 @@ import com.maamouriyati.app.data.EtaIdentity
 import com.maamouriyati.app.data.EtaLookup
 import com.maamouriyati.app.data.EtaPortal
 import com.maamouriyati.app.data.I18n
+import com.maamouriyati.app.data.PortalLogin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,6 +49,7 @@ fun TTaxScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     var failed by remember { mutableStateOf(false) }
 
     var trn by remember { mutableStateOf("") }
+    var savePassword by remember { mutableStateOf(PortalLogin.remember(ctx)) }
     var fields by remember { mutableStateOf(listOf<EtaPortal.Field>()) }
     var fieldsUrl by remember { mutableStateOf("") }
     var copied by remember { mutableStateOf("") }
@@ -166,10 +168,25 @@ fun TTaxScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
 
             SectionCard(I18n.t("حساب بوابة الفاتورة الإلكترونية")) {
                 Text(
-                    I18n.t("الدخول بيحصل جوه صفحة البوابة نفسها (محرك GeckoView). تكتب إيميلك وكلمة المرور وتختار الممول لو ظهرت شاشته. التطبيق مش بيحفظ الإيميل ولا كلمة المرور."),
+                    I18n.t("الدخول بيحصل جوه صفحة البوابة نفسها (محرك GeckoView). تكتب إيميلك وكلمة المرور وتختار الممول لو ظهرت شاشته. علّم «احفظ كلمة المرور» لو عايز التطبيق يفتكرها لك."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = savePassword,
+                        onCheckedChange = { on ->
+                            savePassword = on
+                            // إلغاء التفعيل بيمسح المحفوظ على طول
+                            PortalLogin.setRemember(ctx, on)
+                        }
+                    )
+                    Text(I18n.t("احفظ كلمة المرور"), fontSize = 13.sp)
+                }
                 Spacer(Modifier.height(10.dp))
                 Button(
                     onClick = { showGecko = true },

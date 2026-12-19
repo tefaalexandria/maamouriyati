@@ -580,6 +580,8 @@ internal val EN_MAP: Map<String, String> = mapOf(
 
     "دخول من جديد" to "Sign in again",
     "الدخول بيتم جوه صفحة البوابة نفسها: تكتب إيميلك وكلمة المرور وتختار الممول لو ظهرت شاشته. التطبيق مش بيحفظ الإيميل ولا كلمة المرور." to "Sign-in happens inside the portal's own page: you type your email and password and choose the taxpayer if that screen appears. The app saves neither the email nor the password.",
+    "احفظ كلمة المرور" to "Save password",
+    "الدخول بيحصل جوه صفحة البوابة نفسها (محرك GeckoView). تكتب إيميلك وكلمة المرور وتختار الممول لو ظهرت شاشته. علّم «احفظ كلمة المرور» لو عايز التطبيق يفتكرها لك." to "Sign-in happens inside the portal's own page (GeckoView engine). You type your email and password and choose the taxpayer if that screen appears. Tick «Save password» if you want the app to remember them for you.",
     "انسخ تقرير المحاولة" to "Copy attempt report",
     "تقرير المحاولة" to "Attempt report",
     "تم الدخول على البوابة. اكتب رقم التسجيل واطلب بيانات الممول." to "Signed in on the portal. Enter the registration number and fetch the taxpayer data.",

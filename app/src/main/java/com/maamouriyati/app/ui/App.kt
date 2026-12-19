@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -264,7 +265,7 @@ fun AppRoot(vm: AppViewModel) {
         is Scr.Settings -> SettingsScreen(vm) { BottomNav(vm, 4) }
         is Scr.About -> AboutScreen(vm)
         is Scr.Privacy -> PrivacyScreen(vm)
-        is Scr.TTax -> TTaxScreen(vm)
+        is Scr.TTax -> TTaxScreen(vm) { BottomNav(vm, 5) }
     }
     }
     }
@@ -362,6 +363,12 @@ fun BottomNav(vm: AppViewModel, selected: Int) {
             onClick = { vm.top(); vm.go(Scr.Settings) },
             icon = { Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(22.dp)) },
             label = { Text(I18n.t("الإعدادات"), fontSize = 11.sp) }
+        )
+        NavigationBarItem(
+            selected = selected == 5,
+            onClick = { vm.top(); vm.go(Scr.TTax) },
+            icon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(22.dp)) },
+            label = { Text(I18n.t("استعلام"), fontSize = 11.sp) }
         )
     }
 }

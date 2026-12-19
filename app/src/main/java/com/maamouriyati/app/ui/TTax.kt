@@ -35,7 +35,7 @@ import java.util.UUID
  * بعد الدخول: رقم التسجيل → /api/v1/taxpayers/core/{rin} → كل الحقول بأسماء عربية.
  */
 @Composable
-fun TTaxScreen(vm: AppViewModel) {
+fun TTaxScreen(vm: AppViewModel, bottomBar: @Composable () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
 
@@ -161,7 +161,7 @@ fun TTaxScreen(vm: AppViewModel) {
         return
     }
 
-    Screen(title = I18n.t("T TAX — بوابة الضرائب"), onBack = { vm.back() }) { pad ->
+    Screen(title = I18n.t("T TAX — بوابة الضرائب"), onBack = { vm.back() }, bottomBar = bottomBar) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
 
             SectionCard(I18n.t("حساب بوابة الفاتورة الإلكترونية")) {

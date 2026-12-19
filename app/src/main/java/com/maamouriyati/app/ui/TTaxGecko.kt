@@ -1,6 +1,9 @@
 package com.maamouriyati.app.ui
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.widget.TextView
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,15 +27,26 @@ import java.util.UUID
 /**
  * دخول بوابة الفاتورة الإلكترونية في GeckoView (محرك فايرفوكس).
  *
- * السبب: WebView بتاع النظام بيرسم خلفية الصفحة بس ومش بيرسم الفورم على أجهزة
- * شاومي عندنا، وGeckoView محرك كامل ومختلف واتأكدنا إنه بيرسم ويسجّل دخول.
- *
  * قراءة التوكن: البوابة بعد الدخول بترجع على
  * https://invoicing.eta.gov.eg/login#access_token=… — بنراقب تغيّر العنوان من
- * NavigationDelegate ونقرا التوكن من الـfragment. ولو الدخول خلّص على الصفحة
- * الرئيسية بدل الـcallback، بنعيد طلب authorize على نفس الجلسة (مرة واحدة)
- * عشان البوابة ترجّع التوكن في اللينك.
+ * NavigationDelegate ونقرا التوكن من الـfragment.
+ *
+ * مهم: GeckoRuntime واحد بس لكل عملية (GeckoView بيرمي
+ * IllegalStateException لو اتعمل أكتر من واحد). عشان كده بنحتفظ بيه في
+ * GeckoRuntimeHolder ونعيد استخدامه كل مرة، وبنعمل GeckoSession جديدة كل مرة
+ * ونقفلها لما الشاشة تتقفل.
  */
+private object GeckoRuntimeHolder {
+    private var runtime: GeckoRuntime? = null
+
+    fun get(ctx: Context): GeckoRuntime {
+        runtime?.let { return it }
+        val created = GeckoRuntime.create(ctx.applicationContext)
+        runtime = created
+        return created
+    }
+}
+
 @Composable
 fun PortalGeckoDialog(
     onToken: (EtaIdentity.Token, String) -> Unit,
@@ -42,16 +56,39 @@ fun PortalGeckoDialog(
     var showReport by remember { mutableStateOf(false) }
     var done by remember { mutableStateOf(false) }
     var attempts by remember { mutableStateOf(0) }
+    var fatal by remember { mutableStateOf("") }
+    val sessionRef = remember { mutableStateOf<GeckoSession?>(null) }
+
+    val main = remember { Handler(Looper.getMainLooper()) }
+
+    fun onUi(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
+    }
 
     fun record(s: String) {
-        if (lines.size > 40) lines.removeAt(0)
-        lines.add(s)
+        onUi {
+            if (lines.size > 40) lines.removeAt(0)
+            lines.add(s)
+        }
     }
 
     fun freshAuthorize(): String =
         EtaIdentity.authorizeUrl(UUID.randomUUID().toString(), UUID.randomUUID().toString())
 
     val startUrl = remember { freshAuthorize() }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            val s = sessionRef.value
+            sessionRef.value = null
+            if (s != null) {
+                try {
+                    s.close()
+                } catch (_: Throwable) {
+                }
+            }
+        }
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
@@ -68,68 +105,86 @@ fun PortalGeckoDialog(
                 TextButton(onClick = onClose) { Text(I18n.t("إغلاق")) }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { ctx: Context ->
-                        val runtime = GeckoRuntime.create(ctx)
-                        val session = GeckoSession()
-                        val view = GeckoView(ctx)
-                        val current = arrayOf("")
+                if (fatal.isNotBlank()) {
+                    Text(
+                        fatal,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                } else {
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { ctx: Context ->
+                            val runtime = try {
+                                GeckoRuntimeHolder.get(ctx)
+                            } catch (e: Throwable) {
+                                val msg = I18n.t("مش قادر أفتح محرك المتصفح: ") + (e.message ?: "")
+                                fatal = msg
+                                return@AndroidView TextView(ctx).apply {
+                                    text = msg
+                                    textSize = 13f
+                                    setPadding(32, 32, 32, 32)
+                                }
+                            }
+                            val session = GeckoSession()
+                            sessionRef.value = session
+                            val view = GeckoView(ctx)
+                            val current = arrayOf("")
 
-                        session.navigationDelegate = object : GeckoSession.NavigationDelegate {
-                            override fun onLoadRequest(
-                                session: GeckoSession,
-                                request: GeckoSession.NavigationDelegate.LoadRequest
-                            ): GeckoResult<AllowOrDeny>? {
-                                val url = request.uri
-                                current[0] = url
-                                if (!done) {
-                                    record("load: " + short(url))
-                                    if (url.startsWith(REDIRECT)) {
-                                        val tok = EtaIdentity.parseTokens(url)
-                                        if (tok != null) {
-                                            done = true
-                                            record("token: ok")
-                                            onToken(tok, lines.joinToString("\n"))
-                                        } else {
-                                            record("redirect without token")
+                            session.navigationDelegate = object : GeckoSession.NavigationDelegate {
+                                override fun onLoadRequest(
+                                    session: GeckoSession,
+                                    request: GeckoSession.NavigationDelegate.LoadRequest
+                                ): GeckoResult<AllowOrDeny>? {
+                                    val url = request.uri
+                                    current[0] = url
+                                    if (!done) {
+                                        record("load: " + short(url))
+                                        if (url.startsWith(REDIRECT)) {
+                                            val tok = EtaIdentity.parseTokens(url)
+                                            if (tok != null) {
+                                                done = true
+                                                record("token: ok")
+                                                val report = lines.joinToString("\n")
+                                                onUi { onToken(tok, report) }
+                                            } else {
+                                                record("redirect without token")
+                                            }
                                         }
                                     }
-                                }
-                                return GeckoResult.allow()
-                            }
-
-                        }
-
-                        session.progressDelegate = object : GeckoSession.ProgressDelegate {
-                            override fun onPageStart(session: GeckoSession, url: String) {
-                                current[0] = url
-                                record("start: " + short(url))
-                            }
-
-                            override fun onPageStop(session: GeckoSession, success: Boolean) {
-                                record("stop success=" + success)
-                                if (done) return
-                                val u = current[0]
-                                record("at: " + short(u))
-                                // الدخول خلّص على صفحة البوابة من غير توكن؟
-                                // نعيد طلب authorize على نفس الجلسة عشان اللينك يرجع بالتوكن.
-                                if (u.startsWith("https://invoicing.eta.gov.eg") &&
-                                    !u.contains("access_token") && attempts < 2
-                                ) {
-                                    attempts++
-                                    record("re-authorize #" + attempts)
-                                    session.loadUri(freshAuthorize())
+                                    return GeckoResult.allow()
                                 }
                             }
+
+                            session.progressDelegate = object : GeckoSession.ProgressDelegate {
+                                override fun onPageStart(session: GeckoSession, url: String) {
+                                    current[0] = url
+                                    record("start: " + short(url))
+                                }
+
+                                override fun onPageStop(session: GeckoSession, success: Boolean) {
+                                    record("stop success=" + success)
+                                    if (done) return
+                                    val u = current[0]
+                                    record("at: " + short(u))
+                                    if (u.startsWith("https://invoicing.eta.gov.eg") &&
+                                        !u.contains("access_token") && attempts < 2
+                                    ) {
+                                        attempts++
+                                        record("re-authorize #" + attempts)
+                                        session.loadUri(freshAuthorize())
+                                    }
+                                }
+                            }
+                            session.open(runtime)
+                            view.setSession(session)
+                            session.loadUri(startUrl)
+                            record("gecko: " + short(startUrl))
+                            view
                         }
-                        session.open(runtime)
-                        view.setSession(session)
-                        session.loadUri(startUrl)
-                        record("gecko: " + short(startUrl))
-                        view
-                    }
-                )
+                    )
+                }
                 if (showReport) {
                     Surface(
                         modifier = Modifier

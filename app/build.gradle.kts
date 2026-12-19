@@ -14,8 +14,8 @@ android {
         applicationId = "com.maamouriyati.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 38
-        versionName = "1.3.3"
+        versionCode = 39
+        versionName = "1.3.4"
         resourceConfigurations += listOf("ar", "en")
         ndk { abiFilters += listOf("arm64-v8a") }
     }

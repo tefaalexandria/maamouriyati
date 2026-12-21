@@ -45,7 +45,7 @@ import com.maamouriyati.app.ui.HomeScreen
 import com.maamouriyati.app.ui.MaamTheme
 import com.maamouriyati.app.ui.SettingsScreen
 import com.maamouriyati.app.ui.StepDetailScreen
-import com.maamouriyati.app.ui.TTaskScreen
+import com.maamouriyati.app.ui.TTaxScreen
 import com.maamouriyati.app.ui.TaskDetailScreen
 import com.maamouriyati.app.ui.TaskFormScreen
 import com.maamouriyati.app.ui.TasksScreen

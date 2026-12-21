@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -336,13 +338,46 @@ class VideoShotTest {
     fun s01home() = shot("01-home") { vm -> HomeScreen(vm) { BottomNav(vm, 0) } }
 
     @Test
-    fun s02newTask() = shot("02-new-task") { vm -> TaskFormScreen(vm, 0L, clientId, 0L) }
+    fun s02newTask() = shot(
+        "02-new-task",
+        before = {
+            try {
+                val fields = compose.onAllNodes(hasSetTextAction())
+                fields[0].performTextInput("فتح ملف ضريبي")
+                fields[1].performTextInput("ضرائب")
+                fields[2].performTextInput("مصلحة الضرائب المصرية")
+            } catch (e: Throwable) {
+                println("type failed: " + e.message)
+            }
+        }
+    ) { vm -> TaskFormScreen(vm, 0L, clientId, 0L) }
 
     @Test
     fun s03taskDetail() = shot("03-task-detail") { vm -> TaskDetailScreen(vm, taskId) }
 
     @Test
-    fun s04stepStatus() = shot("04-step-status") { vm -> StepDetailScreen(vm, pendingStepId, taskId) }
+    fun s03btaskSteps() = shot(
+        "03b-task-steps",
+        before = {
+            try {
+                compose.onNodeWithText("تجهيز المستندات").performScrollTo()
+            } catch (e: Throwable) {
+                println("scroll failed: " + e.message)
+            }
+        }
+    ) { vm -> TaskDetailScreen(vm, taskId) }
+
+    @Test
+    fun s04stepStatus() = shot(
+        "04-step-status",
+        before = {
+            try {
+                compose.onNodeWithText("تم التنفيذ").performScrollTo()
+            } catch (e: Throwable) {
+                println("scroll failed: " + e.message)
+            }
+        }
+    ) { vm -> StepDetailScreen(vm, pendingStepId, taskId) }
 
     @Test
     fun s05expenses() = shot("05-expenses") { vm -> ExpensesScreen(vm) }

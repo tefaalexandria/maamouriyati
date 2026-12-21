@@ -360,7 +360,7 @@ class VideoShotTest {
         "03b-task-steps",
         before = {
             try {
-                compose.onNodeWithText("تجهيز المستندات").performScrollTo()
+                compose.onNodeWithText("تجهيز المستندات", substring = true).performScrollTo()
             } catch (e: Throwable) {
                 println("scroll failed: " + e.message)
             }

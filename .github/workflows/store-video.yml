@@ -1,0 +1,19 @@
+name: store-video
+on:
+  workflow_dispatch:
+    inputs:
+      script_url:
+        description: 'URL of run.sh'
+        required: true
+permissions:
+  contents: write
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run script
+        run: |
+          curl -fsSL "${{ inputs.script_url }}" -o /tmp/run.sh
+          bash /tmp/run.sh

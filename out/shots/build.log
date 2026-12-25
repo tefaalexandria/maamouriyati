@@ -1,0 +1,129 @@
+Downloading https://services.gradle.org/distributions/gradle-9.9.4-bin.zip
+............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%............90%.............100%
+
+Welcome to Gradle 9.9.4!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.4/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.4/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/build.gradle.kts:31:9: 'val resourceConfigurations: MutableSet<String>' is deprecated. Support for resource configurations will be removed. For locales, use androidResources.localeFilters. For screen density, pass AAPT2's --preferred-density flag via androidResources.additionalParameters.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:generateDebugResources
+> Task :app:processDebugGoogleServices
+> Task :app:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:parseDebugLocalResources
+> Task :app:generateDebugRFile
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/data/EtaApi.kt:150:25 'when' expression over a subject of type 'Any?' is not exhaustive. Add a 'null' or 'else' branch.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/data/EtaApi.kt:221:13 'when' expression over a subject of type 'Any?' is not exhaustive. Add a 'null' or 'else' branch.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/data/EtaPortal.kt:318:69 Unnecessary non-null assertion (!!) on a non-null receiver of type 'EtaPortal.Profile'.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/data/EtaPortal.kt:327:81 Unnecessary non-null assertion (!!) on a non-null receiver of type 'EtaPortal.Profile'.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/data/Repo.kt:801:67 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/data/Secure.kt:106:79 Condition is always 'true'.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/ui/App.kt:346:41 'val Icons.Filled.List: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.List.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/ui/Consent.kt:45:17 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/ui/PrivacyScreen.kt:31:13 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/ui/Screens2.kt:351:21 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/ui/Screens3.kt:711:17 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/main/java/com/maamouriyati/app/ui/TTax.kt:231:58 'field versionCode: Int' is deprecated. Deprecated in Java.
+
+> Task :app:javaPreCompileDebug
+> Task :app:compileDebugJavaWithJavac
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:compileDebugNavigationResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+
+> Task :app:processDebugMainManifest
+/home/runner/work/maamouriyati/maamouriyati/app/src/main/AndroidManifest.xml:18:5-105 Warning:
+	uses-permission#android.permission.HIGH_SAMPLING_RATE_SENSORS was tagged at AndroidManifest.xml:18 to remove other declarations but no other declaration present
+
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/test/java/com/maamouriyati/app/ReminderLogicTest.kt:78:34 'val nextScheduledAlarm: ShadowAlarmManager.ScheduledAlarm!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/test/java/com/maamouriyati/app/ReminderLogicTest.kt:80:32 'field triggerAtTime: Long' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/test/java/com/maamouriyati/app/ReminderLogicTest.kt:90:77 'val nextScheduledAlarm: ShadowAlarmManager.ScheduledAlarm!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/test/java/com/maamouriyati/app/ReminderLogicTest.kt:138:36 'field triggerAtTime: Long' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/test/java/com/maamouriyati/app/ReminderLogicTest.kt:139:36 'field triggerAtTime: Long' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/test/java/com/maamouriyati/app/ReminderLogicTest.kt:151:80 'val nextScheduledAlarm: ShadowAlarmManager.ScheduledAlarm!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/maamouriyati/maamouriyati/app/src/test/java/com/maamouriyati/app/ReminderLogicTest.kt:178:77 'val nextScheduledAlarm: ShadowAlarmManager.ScheduledAlarm!' is deprecated. Deprecated in Java.
+
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressDebugJavaRes
+> Task :app:compressDebugUnitTestJavaRes
+> Task :app:extractDebugUnitTestJavaRes
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:packageDebugUnitTestForUnitTest
+
+> Task :app:mergeDebugUnitTestManifest
+/home/runner/work/maamouriyati/maamouriyati/app/src/main/AndroidManifest.xml:8:5-99 Warning:
+	uses-permission#com.google.android.gms.permission.AD_ID was tagged at AndroidManifest.xml:8 to remove other declarations but no other declaration present
+/home/runner/work/maamouriyati/maamouriyati/app/src/main/AndroidManifest.xml:9:5-102 Warning:
+	uses-permission#android.permission.ACCESS_ADSERVICES_AD_ID was tagged at AndroidManifest.xml:9 to remove other declarations but no other declaration present
+/home/runner/work/maamouriyati/maamouriyati/app/src/main/AndroidManifest.xml:10:5-108 Warning:
+	uses-permission#android.permission.ACCESS_ADSERVICES_ATTRIBUTION was tagged at AndroidManifest.xml:10 to remove other declarations but no other declaration present
+/home/runner/work/maamouriyati/maamouriyati/app/src/main/AndroidManifest.xml:18:5-105 Warning:
+	uses-permission#android.permission.HIGH_SAMPLING_RATE_SENSORS was tagged at AndroidManifest.xml:18 to remove other declarations but no other declaration present
+/home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/tmp/manifest/test/debug/tempFile2ProcessTestManifest3395453820102028702.xml:29:5-31:31 Warning:
+	uses-permission#android.permission.HIGH_SAMPLING_RATE_SENSORS was tagged at tempFile2ProcessTestManifest3395453820102028702.xml:29 to remove other declarations but no other declaration present
+
+> Task :app:processDebugUnitTestManifest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:testDebugUnitTest
+> Task :geckotest:preBuild UP-TO-DATE
+> Task :geckotest:preDebugBuild UP-TO-DATE
+> Task :geckotest:generateDebugResources
+> Task :geckotest:packageDebugResources
+> Task :geckotest:processDebugNavigationResources
+> Task :geckotest:parseDebugLocalResources
+> Task :geckotest:generateDebugRFile
+> Task :geckotest:compileDebugKotlin
+> Task :geckotest:javaPreCompileDebug FROM-CACHE
+> Task :geckotest:compileDebugJavaWithJavac NO-SOURCE
+> Task :geckotest:checkDebugAarMetadata
+> Task :geckotest:mapDebugSourceSetPaths
+> Task :geckotest:compileDebugNavigationResources FROM-CACHE
+> Task :geckotest:mergeDebugResources
+> Task :geckotest:createDebugCompatibleScreenManifests
+> Task :geckotest:extractDeepLinksDebug
+> Task :geckotest:processDebugMainManifest
+> Task :geckotest:processDebugManifest
+> Task :geckotest:processDebugManifestForPackage
+> Task :geckotest:processDebugResources
+> Task :geckotest:bundleDebugClassesToRuntimeJar
+> Task :geckotest:bundleDebugClassesToCompileJar
+> Task :geckotest:preDebugUnitTestBuild UP-TO-DATE
+> Task :geckotest:compileDebugUnitTestKotlin NO-SOURCE
+> Task :geckotest:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :geckotest:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :geckotest:compressDebugJavaRes
+> Task :geckotest:compressDebugUnitTestJavaRes NO-SOURCE
+> Task :geckotest:extractDebugUnitTestJavaRes
+> Task :geckotest:testDebugUnitTest NO-SOURCE
+
+[Incubating] Problems report is available at: file:///home/runner/work/maamouriyati/maamouriyati/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 2m 18s
+55 actionable tasks: 51 executed, 4 from cache
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html

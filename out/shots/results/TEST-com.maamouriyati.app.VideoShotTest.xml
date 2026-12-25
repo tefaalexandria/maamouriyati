@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.maamouriyati.app.VideoShotTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-25T14:30:31.676Z" hostname="runnervmee2he" time="11.108">
+  <properties/>
+  <testcase name="x04templates" classname="com.maamouriyati.app.VideoShotTest" time="7.96"/>
+  <testcase name="x05settings" classname="com.maamouriyati.app.VideoShotTest" time="0.37"/>
+  <testcase name="x02clients" classname="com.maamouriyati.app.VideoShotTest" time="0.246"/>
+  <testcase name="s03btaskSteps" classname="com.maamouriyati.app.VideoShotTest" time="0.332"/>
+  <testcase name="s06inquiry" classname="com.maamouriyati.app.VideoShotTest" time="0.411"/>
+  <testcase name="s05expenses" classname="com.maamouriyati.app.VideoShotTest" time="0.179"/>
+  <testcase name="x01tasks" classname="com.maamouriyati.app.VideoShotTest" time="0.226"/>
+  <testcase name="x06about" classname="com.maamouriyati.app.VideoShotTest" time="0.183"/>
+  <testcase name="s01home" classname="com.maamouriyati.app.VideoShotTest" time="0.18"/>
+  <testcase name="x03clientCard" classname="com.maamouriyati.app.VideoShotTest" time="0.186"/>
+  <testcase name="s02newTask" classname="com.maamouriyati.app.VideoShotTest" time="0.429"/>
+  <testcase name="s03taskDetail" classname="com.maamouriyati.app.VideoShotTest" time="0.184"/>
+  <testcase name="s04stepStatus" classname="com.maamouriyati.app.VideoShotTest" time="0.22"/>
+  <system-out><![CDATA[W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+W/FileTestStorage: Output properties is not supported.
+I/Tracing: Tracer added: class androidx.test.platform.tracing.AndroidXTracer
+D/EventInjectionStrategy: Creating injection strategy with input manager.
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3b689a4d in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3b689a4d in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@3b689a4d
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3b689a4d in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@3b689a4d
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3b689a4d in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@3b689a4d
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/extra-templates.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3b689a4d in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@3b689a4d
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3b689a4d in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@3b689a4d
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3b689a4d in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ed5bfa3 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ed5bfa3 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@7ed5bfa3
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ed5bfa3 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@7ed5bfa3
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ed5bfa3 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@7ed5bfa3
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/extra-settings.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ed5bfa3 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@7ed5bfa3
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ed5bfa3 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@7ed5bfa3
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ed5bfa3 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6ef0cf0 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6ef0cf0 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@6ef0cf0
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6ef0cf0 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@6ef0cf0
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6ef0cf0 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@6ef0cf0
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/extra-clients.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6ef0cf0 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@6ef0cf0
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6ef0cf0 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@6ef0cf0
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6ef0cf0 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@40a2ceba in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@40a2ceba in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@40a2ceba
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@40a2ceba in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@40a2ceba
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@40a2ceba in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@40a2ceba
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/SQLiteConnectionPool: A SQLiteConnection object for database '/tmp/robolectric-VideoShotTest_x04templates4653162235291756437/com.maamouriyati.app-dataDir/databases/maamouriyati.db' was leaked!  Please fix your application to end transactions in progress properly and to close the database when it is no longer needed.
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/03b-task-steps.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@40a2ceba in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@40a2ceba
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@40a2ceba in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@40a2ceba
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@40a2ceba in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@19759a24 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@19759a24 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@19759a24
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@19759a24 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@19759a24
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@19759a24 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@19759a24
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+D/InsetsController: show(ime(), fromIme=false)
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/06-inquiry.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@19759a24 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@19759a24
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@19759a24 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@19759a24
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@19759a24 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@28382161 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@28382161 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@28382161
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@28382161 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@28382161
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@28382161 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@28382161
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/05-expenses.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@28382161 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@28382161
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@28382161 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@28382161
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@28382161 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2eba7080 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2eba7080 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@2eba7080
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2eba7080 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@2eba7080
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2eba7080 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@2eba7080
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/extra-tasks.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2eba7080 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@2eba7080
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2eba7080 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@2eba7080
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2eba7080 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@20df90ef in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@20df90ef in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@20df90ef
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@20df90ef in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@20df90ef
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@20df90ef in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@20df90ef
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/extra-about.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@20df90ef in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@20df90ef
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@20df90ef in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@20df90ef
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@20df90ef in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@58b05f97 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@58b05f97 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@58b05f97
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@58b05f97 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@58b05f97
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@58b05f97 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@58b05f97
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/01-home.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@58b05f97 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@58b05f97
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@58b05f97 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@58b05f97
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@58b05f97 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5e8f30f7 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5e8f30f7 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@5e8f30f7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5e8f30f7 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@5e8f30f7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5e8f30f7 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@5e8f30f7
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/extra-client-card.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5e8f30f7 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@5e8f30f7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5e8f30f7 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@5e8f30f7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5e8f30f7 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4d2dae7f in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4d2dae7f in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@4d2dae7f
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4d2dae7f in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@4d2dae7f
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4d2dae7f in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@4d2dae7f
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+D/InsetsController: show(ime(), fromIme=false)
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+D/InsetsController: show(ime(), fromIme=false)
+W/SQLiteConnectionPool: A SQLiteConnection object for database '/tmp/robolectric-VideoShotTest_x04templates4653162235291756437/com.maamouriyati.app-dataDir/databases/maamouriyati.db' was leaked!  Please fix your application to end transactions in progress properly and to close the database when it is no longer needed.
+W/SQLiteConnectionPool: A SQLiteConnection object for database '/tmp/robolectric-VideoShotTest_s05expenses5930256867698238773/com.maamouriyati.app-dataDir/databases/maamouriyati.db' was leaked!  Please fix your application to end transactions in progress properly and to close the database when it is no longer needed.
+W/SQLiteConnectionPool: A SQLiteConnection object for database '/tmp/robolectric-VideoShotTest_s06inquiry16512522137469519854/com.maamouriyati.app-dataDir/databases/maamouriyati.db' was leaked!  Please fix your application to end transactions in progress properly and to close the database when it is no longer needed.
+W/SQLiteConnectionPool: A SQLiteConnection object for database '/tmp/robolectric-VideoShotTest_x04templates4653162235291756437/com.maamouriyati.app-dataDir/databases/maamouriyati.db' was leaked!  Please fix your application to end transactions in progress properly and to close the database when it is no longer needed.
+W/SQLiteConnectionPool: A SQLiteConnection object for database '/tmp/robolectric-VideoShotTest_x02clients4924225597513066832/com.maamouriyati.app-dataDir/databases/maamouriyati.db' was leaked!  Please fix your application to end transactions in progress properly and to close the database when it is no longer needed.
+W/SQLiteConnectionPool: A SQLiteConnection object for database '/tmp/robolectric-VideoShotTest_x04templates4653162235291756437/com.maamouriyati.app-dataDir/databases/maamouriyati.db' was leaked!  Please fix your application to end transactions in progress properly and to close the database when it is no longer needed.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+D/InsetsController: show(ime(), fromIme=false)
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/02-new-task.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4d2dae7f in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@4d2dae7f
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4d2dae7f in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@4d2dae7f
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4d2dae7f in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@31c2bb59 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@31c2bb59 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@31c2bb59
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@31c2bb59 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@31c2bb59
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@31c2bb59 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@31c2bb59
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/03-task-detail.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@31c2bb59 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@31c2bb59
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@31c2bb59 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@31c2bb59
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@31c2bb59 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+W/PackageParser: Unknown element under <manifest>: queries at /home/runner/work/maamouriyati/maamouriyati/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #49
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b7d162a in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b7d162a in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@1b7d162a
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b7d162a in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@1b7d162a
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b7d162a in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@1b7d162a
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+saved /home/runner/work/maamouriyati/maamouriyati/out/shots/04-step-status.png 1080x1920
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b7d162a in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@1b7d162a
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b7d162a in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@1b7d162a
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b7d162a in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+I/Choreographer: Skipped 1000000 frames!  The application may be doing too much work on its main thread.
+]]></system-out>
+  <system-err><![CDATA[System.logW: A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks.
+java.lang.Throwable: Explicit termination method 'close' not called
+	at dalvik.system.CloseGuard.$$robo$$dalvik_system_CloseGuard$openWithCallSite(CloseGuard.java:288)
+	at dalvik.system.CloseGuard.openWithCallSite(CloseGuard.java)
+	at dalvik.system.CloseGuard.$$robo$$dalvik_system_CloseGuard$open(CloseGuard.java:257)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.robolectric.shadows.ShadowCloseGuard$CloseGuardReflector$$Reflector31.open(Unknown Source)
+	at org.robolectric.shadows.ShadowCloseGuard.open(ShadowCloseGuard.java:38)
+	at dalvik.system.CloseGuard.open(CloseGuard.java)
+	at android.database.sqlite.SQLiteDatabase.$$robo$$android_database_sqlite_SQLiteDatabase$openInner(SQLiteDatabase.java:1086)
+	at android.database.sqlite.SQLiteDatabase.openInner(SQLiteDatabase.java)
+	at android.database.sqlite.SQLiteDatabase.$$robo$$android_database_sqlite_SQLiteDatabase$open(SQLiteDatabase.java:1065)
+	at android.database.sqlite.SQLiteDatabase.open(SQLiteDatabase.java)
+	at android.database.sqlite.SQLiteDatabase.$$robo$$android_database_sqlite_SQLiteDatabase$openDatabase(SQLiteDatabase.java:929)
+	at android.database.sqlite.SQLiteDatabase.openDatabase(SQLiteDatabase.java)
+	at android.database.sqlite.SQLiteDatabase.$$robo$$android_database_sqlite_SQLiteDatabase$openDatabase(SQLiteDatabase.java:918)
+	at android.database.sqlite.SQLiteDatabase.openDatabase(SQLiteDatabase.java)
+	at android.database.sqlite.SQLiteOpenHelper.$$robo$$android_database_sqlite_SQLiteOpenHelper$getDatabaseLocked(SQLiteOpenHelper.java:373)
+	at android.database.sqlite.SQLiteOpenHelper.getDatabaseLocked(SQLiteOpenHelper.java)
+	at android.database.sqlite.SQLiteOpenHelper.$$robo$$android_database_sqlite_SQLiteOpenHelper$getWritableDatabase(SQLiteOpenHelper.java:316)
+	at android.database.sqlite.SQLiteOpenHelper.getWritableDatabase(SQLiteOpenHelper.java)
+	at com.maamouriyati.app.data.Repo.getDb(Repo.kt:29)
+	at com.maamouriyati.app.data.Repo.saveClient(Repo.kt:98)
+	at com.maamouriyati.app.VideoShotTest.seed(VideoShotTest.kt:88)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.RunBefores.invokeMethod(RunBefores.java:33)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:24)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$testWithDisposal$1.evaluate(AndroidComposeTestRule.android.kt:418)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invokeSuspend(AndroidComposeTestRule.android.kt:438)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invokeSuspend(ComposeUiTest.android.kt:682)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invoke(ComposeUiTest.android.kt)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invoke(ComposeUiTest.android.kt)
+	at androidx.compose.ui.test.IdlingStrategy.withStrategy$suspendImpl(IdlingStrategy.android.kt:55)
+	at androidx.compose.ui.test.IdlingStrategy.withStrategy(IdlingStrategy.android.kt)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invokeSuspend(ComposeUiTest.android.kt:679)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invoke(ComposeUiTest.android.kt)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invoke(ComposeUiTest.android.kt)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$1.invokeSuspend(TestBuilders.kt:318)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+	at kotlinx.coroutines.test.TestDispatcher.processEvent$kotlinx_coroutines_test(TestDispatcher.kt:24)
+	at kotlinx.coroutines.test.TestCoroutineScheduler.tryRunNextTaskUnless$kotlinx_coroutines_test(TestCoroutineScheduler.kt:99)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$workRunner$1.invokeSuspend(TestBuilders.kt:327)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:95)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:69)
+	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:47)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source)
+	at kotlinx.coroutines.test.TestBuildersJvmKt.createTestResult(TestBuildersJvm.kt:10)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:310)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(Unknown Source)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:168)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(Unknown Source)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.runTest(ComposeUiTest.android.kt:658)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1.evaluate(AndroidComposeTestRule.android.kt:438)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:489)
+	at org.robolectric.internal.SandboxTestRunner$2.lambda$evaluate$2(SandboxTestRunner.java:291)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:104)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+System.logW: A resource failed to call close. 
+System.logW: A resource failed to call close. 
+System.logW: A resource failed to call close. 
+System.logW: A resource failed to call close. 
+System.logW: A resource failed to call close. 
+System.logW: A resource failed to call close. 
+System.logW: A resource failed to call close. 
+System.logW: A resource failed to call SQLiteConnection.close. 
+System.logW: A resource failed to call SQLiteConnectionPool.close. 
+System.logW: A resource failed to call SQLiteConnection.close. 
+System.logW: A resource failed to call SQLiteConnectionPool.close. 
+System.logW: A resource failed to call SQLiteConnection.close. 
+System.logW: A resource failed to call SQLiteConnectionPool.close. 
+System.logW: A resource failed to call close. 
+System.logW: A resource failed to call SQLiteConnection.close. 
+System.logW: A resource failed to call SQLiteConnectionPool.close. 
+System.logW: A resource failed to call SQLiteConnection.close. 
+System.logW: A resource failed to call SQLiteConnectionPool.close. 
+System.logW: A resource failed to call SQLiteConnection.close. 
+System.logW: A resource failed to call SQLiteConnectionPool.close. 
+System.logW: A resource failed to call close. 
+System.logW: A resource failed to call close. 
+System.logW: A resource failed to call close. 
+]]></system-err>
+</testsuite>

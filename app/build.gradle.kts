@@ -5,6 +5,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// نسخة المتجر (هواوي AppGallery): المحدّث الذاتي مقفول تمامًا في البناء ده.
+// تُبنى بـ -Pstore، وبناء جيت هاب العادي بيفضل زي ما هو.
+val storeBuild: Boolean = project.findProperty("store") != null
+
 // المعماريات اللي بتتحط في الـAPK (افتراضي: arm64 بس)
 val abis: List<String> = (project.findProperty("abi") as String?)
     ?.split(",")
@@ -23,6 +27,7 @@ android {
         targetSdk = 34
         versionCode = 43
         versionName = "1.3.8"
+        buildConfigField("boolean", "STORE_BUILD", storeBuild.toString())
         resourceConfigurations += listOf("ar", "en")
         // الإصدار المنشور arm64 بس. للاختبار على محاكي x86_64: -Pabi=x86_64
         ndk { abiFilters += abis }
@@ -66,6 +71,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true

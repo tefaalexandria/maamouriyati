@@ -48,15 +48,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Build unsigned release APK
+      - name: Build unsigned release APK (store build — no in-app updater)
         run: |
           set -e
           chmod +x gradlew
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
-          ./gradlew :app:assembleRelease -Punsigned --no-daemon --stacktrace
+          ./gradlew :app:assembleRelease -Punsigned -Pstore --no-daemon --stacktrace
           ls -l app/build/outputs/apk/release/
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: release-unsigned
+          name: release-unsigned-store
           path: app/build/outputs/apk/release/*.apk

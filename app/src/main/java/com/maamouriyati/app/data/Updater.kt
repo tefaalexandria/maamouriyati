@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.maamouriyati.app.BuildConfig
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -218,16 +219,21 @@ object Updater {
      * هل التطبيق متثبت من متجر تطبيقات؟
      * نسخة المتجر مبتعملش فحص تحديث ومبتعرضش شريط تحديث: المتجر هو اللي بيحدّث.
      */
-    fun isStoreInstall(ctx: Context): Boolean = try {
-        val installer = if (Build.VERSION.SDK_INT >= 30) {
-            ctx.packageManager.getInstallSourceInfo(ctx.packageName).installingPackageName
-        } else {
-            @Suppress("DEPRECATION")
-            ctx.packageManager.getInstallerPackageName(ctx.packageName)
+    fun isStoreInstall(ctx: Context): Boolean {
+        // نسخة المتجر المبنية بـ -Pstore: المحدّث مقفول في الكود نفسه،
+        // حتى لو الـAPK اتثبت باليد ومش جاي من المتجر.
+        if (BuildConfig.STORE_BUILD) return true
+        return try {
+            val installer = if (Build.VERSION.SDK_INT >= 30) {
+                ctx.packageManager.getInstallSourceInfo(ctx.packageName).installingPackageName
+            } else {
+                @Suppress("DEPRECATION")
+                ctx.packageManager.getInstallerPackageName(ctx.packageName)
+            }
+            installer != null && STORE_INSTALLERS.any { it.equals(installer, ignoreCase = true) }
+        } catch (e: Exception) {
+            false
         }
-        installer != null && STORE_INSTALLERS.any { it.equals(installer, ignoreCase = true) }
-    } catch (e: Exception) {
-        false
     }
 
     /** حزم المتاجر المعروفة. */

@@ -68,8 +68,11 @@ object Backup {
                     when {
                         name == "data.json" -> json = zis.readBytes().toString(Charsets.UTF_8)
                         name.startsWith("attachments/") -> {
-                            val f = File(dir, name.removePrefix("attachments/").substringAfterLast('/'))
-                            f.outputStream().use { out -> zis.copyTo(out) }
+                            // اسم الملف جوه النسخة الاحتياطية مش موثوق: ممكن يكون مسار مطلق
+                            // أو فيه .. يطلّع الكتابة بره مجلد المرفقات (Zip Slip).
+                            // بناخد اسم الملف بس ونتأكد إن المسار النهائي جوه المجلد.
+                            val f = safeAttachmentFile(dir, name)
+                            if (f != null) f.outputStream().use { out -> zis.copyTo(out) }
                         }
                     }
                 }
@@ -81,5 +84,24 @@ object Backup {
         val ok = repo.importJson(data)
         if (ok) repo.normalizeAttachmentPaths(dir.absolutePath)
         return ok
+    }
+
+    /**
+     * بيرجّع ملف جوه [dir] لاسم بايت في النسخة الاحتياطية، أو null لو الاسم مش آمن:
+     * مسار مطلق، أو فيه .. أو .، أو المسار النهائي بعد canonical بره المجلد.
+     */
+    private fun safeAttachmentFile(dir: File, entryName: String): File? {
+        val inner = entryName.removePrefix("attachments/")
+        if (inner.isEmpty()) return null
+        if (inner.startsWith("/") || inner.startsWith("\\")) return null
+        if (File(inner).isAbsolute) return null
+        val segments = inner.split('/', '\\')
+        if (segments.any { it.isEmpty() || it == "." || it == ".." }) return null
+        val leaf = segments.last()
+        if (leaf.isEmpty() || leaf == "." || leaf == "..") return null
+        val base = dir.canonicalFile
+        val target = File(base, leaf).canonicalFile
+        if (!target.path.startsWith(base.path + File.separator)) return null
+        return target
     }
 }
